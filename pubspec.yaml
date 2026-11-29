@@ -30,6 +30,7 @@ flutter:
     - assets/fonts/DejaVuSans.ttf
     - assets/fonts/DejaVuSans-Bold.ttf
     - assets/logo_skr.jpg
+    - assets/nongchik_learn_hub_background.jpg
   fonts:
     - family: NotoSansThai
       fonts:

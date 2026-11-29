@@ -53,7 +53,7 @@ class _LoginPageState extends State<LoginPage> {
   }) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, color: const Color(0xFF00796B)),
+      prefixIcon: Icon(icon, color: const Color(0xFFD8B75A)),
       filled: true,
       fillColor: Colors.white.withOpacity(0.92),
       border: OutlineInputBorder(
@@ -66,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFF00796B), width: 2),
+        borderSide: const BorderSide(color: Color(0xFFD8B75A), width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
     );
@@ -85,10 +85,10 @@ class _LoginPageState extends State<LoginPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFFE8F8F5),
-              Color(0xFFD8F1F4),
-              Color(0xFFEDE7FF),
-              Color(0xFFFFE7EF),
+              Color(0xFF071B38),
+              Color(0xFF123C70),
+              Color(0xFF082653),
+              Color(0xFF071B38),
             ],
             stops: [0.0, 0.38, 0.72, 1.0],
           ),
@@ -99,22 +99,22 @@ class _LoginPageState extends State<LoginPage> {
             Positioned(
               top: -110,
               left: -80,
-              child: _glowCircle(260, const Color(0x5538BDF8)),
+              child: _glowCircle(260, const Color(0x44D8B75A)),
             ),
             Positioned(
               top: size.height * 0.12,
               right: -90,
-              child: _glowCircle(230, const Color(0x556366F1)),
+              child: _glowCircle(230, const Color(0x443B77D5)),
             ),
             Positioned(
               bottom: -120,
               left: size.width * 0.10,
-              child: _glowCircle(300, const Color(0x5548D7B0)),
+              child: _glowCircle(300, const Color(0x443B77D5)),
             ),
             Positioned(
               bottom: -80,
               right: -40,
-              child: _glowCircle(240, const Color(0x55F472B6)),
+              child: _glowCircle(240, const Color(0x44D8B75A)),
             ),
 
             Center(
@@ -125,7 +125,7 @@ class _LoginPageState extends State<LoginPage> {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(30, 30, 30, 28),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.78),
+                      color: Colors.white.withOpacity(0.96),
                       borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: Colors.white.withOpacity(0.9)),
                       boxShadow: const [
@@ -172,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
                           'ระบบคลังข้อมูล',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF00796B),
+                            color: Color(0xFFD8B75A),
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.1,
@@ -218,7 +218,7 @@ class _LoginPageState extends State<LoginPage> {
                             borderRadius: BorderRadius.circular(20),
                             gradient: const LinearGradient(
                               colors: [
-                                Color(0xFF00897B),
+                                Color(0xFFB68B2D),
                                 Color(0xFF3B82F6),
                                 Color(0xFF8B5CF6),
                                 Color(0xFFEC4899),
@@ -273,7 +273,7 @@ class _LoginPageState extends State<LoginPage> {
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [
-                                  Color(0xFF00796B),
+                                  Color(0xFFD8B75A),
                                   Color(0xFF009688),
                                   Color(0xFF1976D2),
                                 ],

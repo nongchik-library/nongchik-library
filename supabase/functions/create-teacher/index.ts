@@ -49,18 +49,21 @@ Deno.serve(async (req) => {
     const displayName = String(body.display_name ?? "").trim();
     const email = String(body.email ?? "").trim().toLowerCase();
     const phone = String(body.phone ?? "").trim();
+    const requestedRole = String(body.role ?? "teacher").trim().toLowerCase();
+    const role = requestedRole === "admin" ? "admin" : "teacher";
     const subdistrict = String(body.subdistrict ?? "").trim();
     const password = String(body.password ?? "");
 
     if (!displayName) return json({ error: "กรุณาระบุชื่อผู้ใช้งาน" }, 400);
     if (!email || !email.includes("@")) return json({ error: "กรุณาระบุอีเมลให้ถูกต้อง" }, 400);
     if (password.length < 6) return json({ error: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร" }, 400);
+    if (role === "teacher" && !subdistrict) return json({ error: "กรุณาเลือกตำบลที่รับผิดชอบสำหรับคุณครู" }, 400);
 
     const { data: created, error: createError } = await adminClient.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
-      user_metadata: { display_name: displayName },
+      user_metadata: { display_name: displayName, role },
     });
 
     if (createError || !created.user) {
@@ -71,7 +74,7 @@ Deno.serve(async (req) => {
     const newUserId = created.user.id;
     const { error: profileError } = await adminClient.from("profiles").upsert({
       id: newUserId,
-      role: "teacher",
+      role,
       display_name: displayName,
       email,
       phone,
@@ -88,7 +91,7 @@ Deno.serve(async (req) => {
     return json({
       success: true,
       message: "เพิ่มคุณครูเรียบร้อยแล้ว",
-      user: { id: newUserId, email, display_name: displayName, subdistrict },
+      user: { id: newUserId, email, display_name: displayName, role, subdistrict },
     });
   } catch (error) {
     console.error(error);

@@ -33,6 +33,8 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
     'tourist_attractions': 'แหล่งท่องเที่ยวในตำบล',
     'traditional_foods': 'อาหาร/ขนมโบราณในชุมชน',
     'village_book_corners': 'มุมหนังสือหมู่บ้าน',
+    'public_library_items': 'ห้องสมุดประชาชนอำเภอหนองจิก',
+    'awareness_media_items': 'สารสร้างการรับรู้',
   };
   static const subdistricts = [
     'เกาะเปาะ', 'ลิปะสะโง', 'คอลอตันหยง', 'ดอนรัก', 'ดาโต๊ะ', 'ตุยง',
@@ -137,7 +139,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
   }
 
   void _snack(String value, {bool error = false}) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(value), backgroundColor: error ? Colors.red.shade700 : const Color(0xFF00897B)),
+    SnackBar(content: Text(value), backgroundColor: error ? Colors.red.shade700 : const Color(0xFF6A1B9A)),
   );
 
   @override
@@ -145,17 +147,17 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
     final items = filtered;
     final totalParticipants = reports.fold<int>(0, (sum, r) => sum + ((r['participants_count'] as num?)?.toInt() ?? 0));
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F7FA),
+      backgroundColor: const Color(0xFF073747),
       appBar: AppBar(
         title: const Text('รายงานผลกิจกรรม', style: TextStyle(fontWeight: FontWeight.w900)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF18364D),
+        backgroundColor: const Color(0xFF6A1B9A),
+        foregroundColor: Colors.white,
         elevation: 0,
         actions: [IconButton(onPressed: _load, tooltip: 'รีเฟรช', icon: const Icon(Icons.refresh_rounded))],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(), icon: const Icon(Icons.add_rounded), label: const Text('บันทึกกิจกรรม'),
-        backgroundColor: const Color(0xFF00897B), foregroundColor: Colors.white,
+        backgroundColor: const Color(0xFF6A1B9A), foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -163,7 +165,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF006B73), Color(0xFF2863B8)]),
+              gradient: const LinearGradient(colors: [Color(0xFF6A1B9A), Color(0xFF914BCB), Color(0xFFC58BE0)]),
               borderRadius: BorderRadius.circular(22),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -188,23 +190,23 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             value: filterMenu,
-            decoration: InputDecoration(labelText: 'กรองตามเมนูหลัก', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)),
+            style: const TextStyle(color: Color(0xFF263746), fontSize: 14), decoration: InputDecoration(labelText: 'กรองตามเมนูหลัก', labelStyle: const TextStyle(color: Color(0xFF465568), fontWeight: FontWeight.w700), floatingLabelBehavior: FloatingLabelBehavior.always, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)),
             items: ['ทั้งหมด', ...menuOptions.keys].map((k) => DropdownMenuItem(value: k, child: Text(k == 'ทั้งหมด' ? k : menuOptions[k]!))).toList(),
             onChanged: (v) => setState(() => filterMenu = v ?? 'ทั้งหมด'),
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             value: filterSubdistrict,
-            decoration: InputDecoration(labelText: 'กรองตามตำบล', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)),
+            style: const TextStyle(color: Color(0xFF263746), fontSize: 14), decoration: InputDecoration(labelText: 'กรองตามตำบล', labelStyle: const TextStyle(color: Color(0xFF465568), fontWeight: FontWeight.w700), floatingLabelBehavior: FloatingLabelBehavior.always, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)),
             items: ['ทั้งหมด', ...subdistricts].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
             onChanged: (v) => setState(() => filterSubdistrict = v ?? 'ทั้งหมด'),
           ),
           const SizedBox(height: 12),
-          const Text('สรุปรายงานแยกตามเมนูหลักทั้ง 8 เมนู', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
+          const Text('สรุปรายงานแยกตามเมนูหลัก', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFFE7A3))),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: menuOptions.entries.map((entry) {
             final count = reports.where((r) => r['linked_menu'] == entry.key).length;
-            return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFE2EAF0))), child: Text('${entry.value}  $count', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF40576A))));
+            return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFE2EAF0))), child: Text('${entry.value}  $count', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF123C70))));
           }).toList()),
           const SizedBox(height: 14),
           if (loading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
@@ -240,7 +242,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
         onTap: () => _showDetails(row),
         child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE4F4F1), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.event_note_rounded, color: Color(0xFF00897B))),
+          Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE4F4F1), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.event_note_rounded, color: Color(0xFF6A1B9A))),
           const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((row['title'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF18364D))),
@@ -447,7 +449,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
                 decoration: const BoxDecoration(
-                  color: Color(0xFF00897B),
+                  color: Color(0xFF6A1B9A),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),
                 child: Row(children: [
@@ -461,7 +463,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(18),
                   children: [
-                    const Text('ข้อมูลกิจกรรม', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF00897B))),
+                    const Text('ข้อมูลกิจกรรม', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))),
                     const SizedBox(height: 10),
                     ...fields.where((f) => (f[1] ?? '').toString().trim().isNotEmpty).map((f) => Container(
                       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -475,7 +477,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
                     )),
                     if (photos.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text('ภาพประกอบกิจกรรม (${photos.length} ภาพ)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF00897B))),
+                      Text('ภาพประกอบกิจกรรม (${photos.length} ภาพ)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))),
                       const SizedBox(height: 10),
                       ...photos.map((id) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -586,13 +588,14 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
     labelText: label,
     helperText: helper,
     alignLabelWithHint: alignLabel,
-    labelStyle: const TextStyle(fontSize: 14, color: Color(0xFF526779), fontWeight: FontWeight.w600),
-    floatingLabelStyle: const TextStyle(color: Color(0xFF087F78), fontWeight: FontWeight.w800),
+    labelStyle: const TextStyle(fontSize: 14, color: Color(0xFF465568), fontWeight: FontWeight.w700),
+    floatingLabelStyle: const TextStyle(color: Color(0xFF6A1B9A), fontWeight: FontWeight.w900, fontSize: 13),
+    floatingLabelBehavior: FloatingLabelBehavior.always,
     filled: true,
     fillColor: const Color(0xFFF8FAFC),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    contentPadding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD9E5E8))),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF00897B), width: 1.8)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF6A1B9A), width: 1.8)),
     errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD9534F))),
     focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFD9534F), width: 1.6)),
   );
@@ -601,8 +604,8 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
     padding: const EdgeInsets.only(bottom: 14),
     child: TextFormField(
       controller: c, maxLines: lines, keyboardType: keyboard, validator: validator,
-      style: const TextStyle(fontSize: 15, color: Color(0xFF203747), fontWeight: FontWeight.w500),
-      cursorColor: const Color(0xFF00897B),
+      style: const TextStyle(fontSize: 15, height: 1.35, color: Color(0xFF203747), fontWeight: FontWeight.w500),
+      cursorColor: const Color(0xFF6A1B9A),
       decoration: _inputDecoration(label, alignLabel: lines > 1),
     ),
   );
@@ -610,7 +613,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
   Widget _sectionTitle(String title, String subtitle, IconData icon) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 12),
     child: Row(children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFFE3F3F0), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: const Color(0xFF087F78), size: 20)),
+      Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFFE3F3F0), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: const Color(0xFF6A1B9A), size: 20)),
       const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
@@ -689,7 +692,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
     child: Dialog(
     insetPadding: const EdgeInsets.all(12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * .92), child: Column(children: [
-      Container(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18), decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF087F78), Color(0xFF079688)]), borderRadius: BorderRadius.vertical(top: Radius.circular(22))), child: Row(children: [const Expanded(child: Text('บันทึกรายงานผลกิจกรรม', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .1)),), IconButton(onPressed: saving ? null : () => Navigator.pop(context, false), icon: const Icon(Icons.close, color: Colors.white))])),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18), decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF6A1B9A), Color(0xFF079688)]), borderRadius: BorderRadius.vertical(top: Radius.circular(22))), child: Row(children: [const Expanded(child: Text('บันทึกรายงานผลกิจกรรม', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .1)),), IconButton(onPressed: saving ? null : () => Navigator.pop(context, false), icon: const Icon(Icons.close, color: Colors.white))])),
       Expanded(child: Form(key: key, child: ListView(padding: const EdgeInsets.all(18), children: [
         _sectionTitle('ข้อมูลพื้นฐาน', 'รายละเอียดทั่วไปของกิจกรรม', Icons.assignment_outlined),
         _field('ชื่อกิจกรรม *', title, validator: (v) => (v == null || v.trim().isEmpty) ? 'กรุณาระบุชื่อกิจกรรม' : null),
@@ -709,7 +712,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         _field('กลุ่มเป้าหมาย', target),
         const SizedBox(height: 4),
         _sectionTitle('ข้อมูลผู้เข้าร่วม', 'ระบุจำนวนผู้เข้าร่วมและช่วงอายุ', Icons.groups_rounded),
-        const Text('จำนวนผู้เข้าร่วมกิจกรรม', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF355267))),
+        const Text('จำนวนผู้เข้าร่วมกิจกรรม', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: _field('ชาย (คน)', maleCount, keyboard: TextInputType.number, validator: _nonNegative)),
@@ -718,7 +721,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         ]),
         Builder(builder: (context) {
           final total = (int.tryParse(maleCount.text.trim()) ?? 0) + (int.tryParse(femaleCount.text.trim()) ?? 0);
-          return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมผู้เข้าร่วม  $total คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F78))));
+          return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมผู้เข้าร่วม  $total คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))));
         }),
         const Text('จำนวนผู้เข้าร่วมแยกตาม 5 ช่วงอายุ (คน)', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
         const SizedBox(height: 8),
@@ -736,7 +739,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         Builder(builder: (context) {
           final ageTotal = [ageUnder15, age15To25, age26To40, age41To59, age60Plus]
               .fold<int>(0, (sum, c) => sum + (int.tryParse(c.text.trim()) ?? 0));
-          return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมตามช่วงอายุ  $ageTotal คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF087F78))));
+          return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมตามช่วงอายุ  $ageTotal คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))));
         }),
         _sectionTitle('ผลการดำเนินงาน', 'บันทึกวัตถุประสงค์ รายละเอียด และผลที่เกิดขึ้น', Icons.fact_check_outlined),
         _field('วัตถุประสงค์', objectives, lines: 2),
@@ -752,7 +755,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
           OutlinedButton.icon(onPressed: _pickPhotos, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('เพิ่มภาพ')),
         ]),
       ]))),
-      Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 18), child: SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: saving ? null : _save, icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_rounded), label: Text(saving ? 'กำลังบันทึก...' : 'บันทึกรายงาน'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF00897B), padding: const EdgeInsets.symmetric(vertical: 14))))),
+      Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 18), child: SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: saving ? null : _save, icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_rounded), label: Text(saving ? 'กำลังบันทึก...' : 'บันทึกรายงาน'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF6A1B9A), padding: const EdgeInsets.symmetric(vertical: 14))))),
     ])),
   ));
 }

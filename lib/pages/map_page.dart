@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'data_detail_page.dart';
 import 'data_list_page.dart';
 
@@ -34,6 +37,9 @@ class _MapPageState extends State<MapPage> {
     'ศกร.ระดับตำบล',
     'แหล่งท่องเที่ยวในตำบล',
     'อาหาร/ขนมโบราณในชุมชน',
+    'มุมหนังสือหมู่บ้าน',
+    'โครงการพัฒนาอาชีพชุมชน',
+    'ห้องสมุดประชาชนอำเภอหนองจิก',
   ];
 
   final categoryType = const <String, DataType>{
@@ -44,6 +50,7 @@ class _MapPageState extends State<MapPage> {
     'ศกร.ระดับตำบล': DataType.subdistrictLearningCenter,
     'แหล่งท่องเที่ยวในตำบล': DataType.touristAttraction,
     'อาหาร/ขนมโบราณในชุมชน': DataType.traditionalFood,
+    'มุมหนังสือหมู่บ้าน': DataType.villageBookCorner,
   };
 
   @override
@@ -62,32 +69,143 @@ class _MapPageState extends State<MapPage> {
     if (mounted) setState(() { loading = true; error = null; });
     try {
       final points = <MapPoint>[];
+
+      // อ่านข้อมูลที่อนุมัติแล้วผ่าน Public View เท่านั้น เพื่อให้ผู้ใช้ทั่วไป
+      // อ่านได้โดยไม่ต้องเปิดสิทธิ์ SELECT บนตารางต้นทาง (RLS)
       for (final type in DataType.values) {
-        // Activity reports are not geospatial records; they are shown in their dedicated report page.
-        if (type == DataType.villageBookCorner) continue;
-        final data = await client
-            .from(type.table)
-            .select()
-            .eq('status', 'approved')
+        try {
+          final rows = await client
+              .from('public_${type.table}')
+              .select('id, data, created_at')
+              .order('created_at', ascending: false);
+
+          for (final viewRow in List<Map<String, dynamic>>.from(rows)) {
+            final payload = viewRow['data'];
+            final raw = payload is Map
+                ? Map<String, dynamic>.from(payload)
+                : <String, dynamic>{};
+            raw['id'] = viewRow['id'];
+            raw['created_at'] = viewRow['created_at'];
+
+            final details = _detailsMap(raw['details']);
+            final lat = _firstNumber([
+              raw['latitude'], raw['lat'], raw['gps_latitude'],
+              details['latitude'], details['lat'], details['gps_latitude'],
+            ]);
+            final lng = _firstNumber([
+              raw['longitude'], raw['lng'], raw['lon'], raw['gps_longitude'],
+              details['longitude'], details['lng'], details['lon'], details['gps_longitude'],
+            ]);
+            if (!_validCoordinates(lat, lng)) continue;
+
+            final name = [raw['name'], raw['title'], raw['resource_name'], raw['place_name']]
+                .map((v) => v?.toString().trim() ?? '')
+                .firstWhere((v) => v.isNotEmpty, orElse: () => type.title);
+            final subdistrict = [raw['subdistrict'], raw['sub_district'], raw['tambon']]
+                .map((v) => v?.toString().trim() ?? '')
+                .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+            final description = [raw['description'], raw['detail'], raw['extra_info']]
+                .map((v) => v?.toString().trim() ?? '')
+                .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+
+            points.add(MapPoint(
+              id: raw['id']?.toString() ?? '',
+              name: name,
+              subdistrict: subdistrict,
+              description: description,
+              latitude: lat!,
+              longitude: lng!,
+              category: type.title,
+              type: type,
+              row: raw,
+            ));
+          }
+        } catch (e) {
+          // หาก View ของหมวดใดมีปัญหา ให้หมวดอื่นยังโหลดได้
+          debugPrint('โหลด Public View public_${type.table} ไม่สำเร็จ: $e');
+        }
+      }
+
+      // โครงการพัฒนาอาชีพชุมชนเป็น Public View เพิ่มเติมนอก DataType หลัก
+      try {
+        final careerRows = await client
+            .from('public_community_career_projects')
+            .select('id, data, created_at')
             .order('created_at', ascending: false);
-        for (final raw in List<Map<String, dynamic>>.from(data)) {
-          final lat = _number(raw['latitude']);
-          final lng = _number(raw['longitude']);
-          if (lat == null || lng == null) continue;
-          final name = (raw['name'] ?? 'ไม่ระบุชื่อ').toString();
+        for (final viewRow in List<Map<String, dynamic>>.from(careerRows)) {
+          final payload = viewRow['data'];
+          final raw = payload is Map
+              ? Map<String, dynamic>.from(payload)
+              : <String, dynamic>{};
+          raw['id'] = viewRow['id'];
+          raw['created_at'] = viewRow['created_at'];
+          final details = _detailsMap(raw['details']);
+          final lat = _firstNumber([
+            raw['latitude'], raw['lat'], raw['gps_latitude'],
+            details['latitude'], details['lat'], details['gps_latitude'],
+          ]);
+          final lng = _firstNumber([
+            raw['longitude'], raw['lng'], raw['lon'], raw['gps_longitude'],
+            details['longitude'], details['lng'], details['lon'], details['gps_longitude'],
+          ]);
+          if (!_validCoordinates(lat, lng)) continue;
+          final name = [raw['name'], raw['project_name'], raw['title']]
+              .map((v) => v?.toString().trim() ?? '')
+              .firstWhere((v) => v.isNotEmpty, orElse: () => 'โครงการพัฒนาอาชีพชุมชน');
           points.add(MapPoint(
             id: raw['id']?.toString() ?? '',
             name: name,
-            subdistrict: (raw['subdistrict'] ?? '').toString(),
-            description: (raw['description'] ?? '').toString(),
-            latitude: lat,
-            longitude: lng,
-            category: type.title,
-            type: type,
+            subdistrict: (raw['subdistrict'] ?? raw['tambon'] ?? '').toString(),
+            description: (raw['description'] ?? raw['detail'] ?? '').toString(),
+            latitude: lat!,
+            longitude: lng!,
+            category: 'โครงการพัฒนาอาชีพชุมชน',
+            type: null,
             row: raw,
           ));
         }
+      } catch (e) {
+        debugPrint('โหลด Public View public_community_career_projects ไม่สำเร็จ: $e');
       }
+
+      // ห้องสมุดประชาชนใช้โครงสร้าง public_library_items แยกต่างหาก
+      try {
+        final libraryRows = await client
+            .from('public_library_items')
+            .select()
+            .eq('status', 'approved')
+            .eq('is_public', true)
+            .order('created_at', ascending: false);
+        for (final raw in List<Map<String, dynamic>>.from(libraryRows)) {
+          final details = _detailsMap(raw['details']);
+          final lat = _firstNumber([
+            details['latitude'], details['lat'], raw['latitude'], raw['lat'],
+          ]);
+          final lng = _firstNumber([
+            details['longitude'], details['lng'], details['lon'],
+            raw['longitude'], raw['lng'], raw['lon'],
+          ]);
+          if (!_validCoordinates(lat, lng)) continue;
+          final address = (details['address'] ?? '').toString().trim();
+          final description = (raw['description'] ?? '').toString().trim();
+          points.add(MapPoint(
+            id: raw['id']?.toString() ?? '',
+            name: (raw['title'] ?? 'ห้องสมุดประชาชนอำเภอหนองจิก').toString(),
+            subdistrict: (raw['subdistrict'] ?? 'หนองจิก').toString(),
+            description: [description, if (address.isNotEmpty) 'ที่ตั้ง: $address']
+                .where((v) => v.isNotEmpty).join('\n'),
+            latitude: lat!,
+            longitude: lng!,
+            category: 'ห้องสมุดประชาชนอำเภอหนองจิก',
+            type: null,
+            row: raw,
+            isPublicLibrary: true,
+          ));
+        }
+      } catch (e) {
+        debugPrint('โหลดข้อมูลห้องสมุดประชาชนไม่สำเร็จ: $e');
+      }
+
       if (!mounted) return;
       setState(() {
         allPoints = points;
@@ -96,7 +214,8 @@ class _MapPageState extends State<MapPage> {
       });
       if (points.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) mapController.move(LatLng(points.first.latitude, points.first.longitude), 11);
+          if (mounted) mapController.move(
+            LatLng(points.first.latitude, points.first.longitude), 11);
         });
       }
     } catch (e) {
@@ -105,10 +224,39 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
+  // แปลงพิกัดที่อาจมาจาก Supabase เป็น num หรือ String ให้เป็น double
+  // รองรับค่าว่างและรูปแบบข้อความที่มีช่องว่าง โดยไม่ทำให้หน้าแผนที่คอมไพล์พลาด
   double? _number(dynamic value) {
     if (value == null) return null;
     if (value is num) return value.toDouble();
-    return double.tryParse(value.toString());
+    final text = value.toString().trim().replaceAll(',', '');
+    if (text.isEmpty) return null;
+    return double.tryParse(text);
+  }
+
+  double? _firstNumber(List<dynamic> values) {
+    for (final value in values) {
+      final parsed = _number(value);
+      if (parsed != null) return parsed;
+    }
+    return null;
+  }
+
+  bool _validCoordinates(double? latitude, double? longitude) {
+    return latitude != null && longitude != null &&
+        latitude >= -90 && latitude <= 90 &&
+        longitude >= -180 && longitude <= 180;
+  }
+
+  Map<String, dynamic> _detailsMap(dynamic value) {
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String && value.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    return <String, dynamic>{};
   }
 
   void _applyFilters() {
@@ -128,11 +276,85 @@ class _MapPageState extends State<MapPage> {
     return ['ทั้งหมด', ...values];
   }
 
+  Future<void> _openDirections(MapPoint p) async {
+    final destination = '${p.latitude},${p.longitude}';
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=$destination&travelmode=driving',
+    );
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   void _openPoint(MapPoint p) {
+    if (p.isPublicLibrary) {
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Row(children: [
+            const Icon(Icons.local_library_rounded, color: Color(0xFF168B9A)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(p.name)),
+          ]),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('ห้องสมุดประชาชนอำเภอหนองจิก',
+                    style: TextStyle(color: Color(0xFF168B9A), fontWeight: FontWeight.bold)),
+                if (p.subdistrict.isNotEmpty) Text('พื้นที่: ${p.subdistrict}'),
+                const SizedBox(height: 8),
+                Text(p.description.isEmpty ? 'ไม่มีรายละเอียดเพิ่มเติม' : p.description),
+                const SizedBox(height: 10),
+                Text('พิกัด GPS: ${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ปิด')),
+            FilledButton.icon(
+              onPressed: () => _openDirections(p),
+              icon: const Icon(Icons.directions),
+              label: const Text('นำทาง'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    if (p.type == null) {
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(p.name),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(p.category, style: TextStyle(color: _categoryColor(p.category), fontWeight: FontWeight.bold)),
+                if (p.subdistrict.isNotEmpty) Text('พื้นที่: ${p.subdistrict}'),
+                const SizedBox(height: 8),
+                Text(p.description.isEmpty ? 'ไม่มีรายละเอียดเพิ่มเติม' : p.description),
+                const SizedBox(height: 10),
+                Text('พิกัด GPS: ${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ปิด')),
+            FilledButton.icon(
+              onPressed: () => _openDirections(p),
+              icon: const Icon(Icons.directions), label: const Text('นำทาง'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DataDetailPage(type: p.type, row: p.row),
+        builder: (_) => DataDetailPage(type: p.type!, row: p.row),
       ),
     );
   }
@@ -146,6 +368,9 @@ class _MapPageState extends State<MapPage> {
       case 'ศกร.ระดับตำบล': return Colors.indigo;
       case 'แหล่งท่องเที่ยวในตำบล': return Colors.pink;
       case 'อาหาร/ขนมโบราณในชุมชน': return Colors.orange;
+      case 'มุมหนังสือหมู่บ้าน': return const Color(0xFF7952B5);
+      case 'โครงการพัฒนาอาชีพชุมชน': return const Color(0xFF008F87);
+      case 'ห้องสมุดประชาชนอำเภอหนองจิก': return const Color(0xFF168B9A);
       default: return Colors.orange;
     }
   }
@@ -158,7 +383,7 @@ class _MapPageState extends State<MapPage> {
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF00796B), Color(0xFF26A69A), Color(0xFF80CBC4)],
+              colors: [Color(0xFFC62828), Color(0xFFE53935), Color(0xFFFF8A80)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
@@ -180,7 +405,7 @@ class _MapPageState extends State<MapPage> {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFF0FAF8), Color(0xFFEAF4FF), Color(0xFFF8F5FF)],
+            colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -252,7 +477,7 @@ class _MapPageState extends State<MapPage> {
                             child: Container(
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFF00796B), Color(0xFF26A69A)],
+                                  colors: [Color(0xFFE53935), Color(0xFFC62828)],
                                 ),
                                 borderRadius: BorderRadius.circular(18),
                                 boxShadow: [
@@ -311,7 +536,7 @@ class _MapPageState extends State<MapPage> {
         border: Border.all(color: const Color(0xFFB2DFDB), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00897B).withValues(alpha: .10),
+            color: const Color(0xFFE53935).withValues(alpha: .10),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -366,7 +591,7 @@ class _MapPageState extends State<MapPage> {
               final color = _categoryColor(category);
               return FilterChip(
                 selected: selected,
-                avatar: Icon(type?.icon ?? Icons.place, size: 18, color: selected ? Colors.white : color),
+                avatar: Icon(type?.icon ?? (category == 'ห้องสมุดประชาชนอำเภอหนองจิก' ? Icons.local_library_rounded : Icons.place), size: 18, color: selected ? Colors.white : color),
                 label: Text('$category ($count)'),
                 selectedColor: color,
                 checkmarkColor: Colors.white,
@@ -408,7 +633,16 @@ class _MapPageState extends State<MapPage> {
               const SizedBox(height: 6),
               Text('พิกัด: ${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}'),
               const SizedBox(height: 14),
-              SizedBox(width: double.infinity, child: FilledButton.icon(
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _openDirections(p),
+                  icon: const Icon(Icons.directions),
+                  label: const Text('นำทางไปยังสถานที่นี้'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, child: OutlinedButton.icon(
                 onPressed: () { Navigator.pop(sheetContext); _openPoint(p); },
                 icon: const Icon(Icons.info_outline), label: const Text('ดูรายละเอียด'),
               )),
@@ -428,8 +662,9 @@ class MapPoint {
   final double latitude;
   final double longitude;
   final String category;
-  final DataType type;
+  final DataType? type;
   final Map<String, dynamic> row;
+  final bool isPublicLibrary;
 
   const MapPoint({
     required this.id,
@@ -441,5 +676,6 @@ class MapPoint {
     required this.category,
     required this.type,
     required this.row,
+    this.isPublicLibrary = false,
   });
 }

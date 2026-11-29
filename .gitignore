@@ -3,19 +3,14 @@ config.json
 .dart_tool/
 build/
 
-# Flutter generated files
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-
-# Supabase local temporary files
-supabase/.temp/
-
-# Environment and secret files
+# Temporary and secret files
 .env
 .env.*
 !.env.example
+supabase/.temp/
+.flutter-plugins-dependencies
+test.txt
+git_status_check.txt
 
-# Local IDE files
-.idea/
-.vscode/
+public_release/
+tools/

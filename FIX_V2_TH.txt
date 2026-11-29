@@ -1,0 +1,3 @@
+แก้ไขข้อผิดพลาด SupabaseClient.supabaseUrl โดยใช้ URL โปรเจกต์ Supabase ที่กำหนดไว้ใน lib/main.dart
+
+วิธีใช้: แตก ZIP นี้ แล้วเปิดโฟลเดอร์โปรเจกต์ nong144_community_career_projects_image_detail_fix ใน VS Code แทนโฟลเดอร์เวอร์ชันก่อนหน้า จากนั้นรัน flutter pub get และ flutter run -d chrome --web-port 8080

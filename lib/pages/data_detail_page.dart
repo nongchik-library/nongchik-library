@@ -771,19 +771,49 @@ ${certificateHtml}
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: Colors.white.withOpacity(.16),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+            child: Icon(icon, color: Colors.white),
           ),
           const SizedBox(width: 10),
           Text(
             title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
           ),
         ],
       ),
     );
+  }
+
+  String _formatExtraInfo(dynamic raw) {
+    dynamic value = raw;
+    if (value is String) {
+      final text = value.trim();
+      if ((text.startsWith('{') && text.endsWith('}')) ||
+          (text.startsWith('[') && text.endsWith(']'))) {
+        try { value = jsonDecode(text); } catch (_) {}
+      }
+    }
+    String formatOne(dynamic item) {
+      if (item is Map) {
+        final title = (item['title'] ?? item['name'] ?? item['label'] ?? '').toString().trim();
+        final url = (item['url'] ?? item['link'] ?? item['video_url'] ?? '').toString().trim();
+        if (title.isNotEmpty || url.isNotEmpty) {
+          return [
+            if (title.isNotEmpty) 'ชื่อ: $title',
+            if (url.isNotEmpty) 'ลิงก์: $url',
+          ].join('\n');
+        }
+        return const JsonEncoder.withIndent('  ').convert(item);
+      }
+      if (item is List) {
+        return item.map(formatOne).where((e) => e.trim().isNotEmpty).join('\n\n');
+      }
+      return item?.toString() ?? '-';
+    }
+    final result = formatOne(value).trim();
+    return result.isEmpty ? '-' : result;
   }
 
   Widget _infoCard({
@@ -899,7 +929,7 @@ ${certificateHtml}
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ข้อมูลบุคคล', style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800, fontSize: 14)),
+                  Text('ข้อมูลบุคคล', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
                   const SizedBox(height: 6),
                   Text(fullName.isEmpty ? '-' : fullName, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, height: 1.2)),
                   const SizedBox(height: 8),
@@ -1085,7 +1115,7 @@ ${certificateHtml}
                 _infoCard(icon: Icons.chat_bubble_outline, title: 'ID Line', value: row['contact_line']?.toString() ?? '-'),
                 _infoCard(icon: Icons.facebook, title: 'Facebook', value: row['contact_facebook']?.toString() ?? '-'),
                 _infoCard(icon: Icons.music_note_outlined, title: 'TikTok', value: row['contact_tiktok']?.toString() ?? '-'),
-                _infoCard(icon: Icons.category_outlined, title: widget.type == DataType.learningResource ? 'ประเภท / กิจกรรมการเรียนรู้' : 'ข้อมูลเพิ่มเติม', value: row['extra_info']?.toString() ?? '-'),
+                _infoCard(icon: Icons.category_outlined, title: widget.type == DataType.learningResource ? 'ประเภท / กิจกรรมการเรียนรู้' : 'ข้อมูลเพิ่มเติม', value: _formatExtraInfo(row['extra_info'])),
                 if (widget.type != DataType.subdistrictLearningCenter) ...[
                   _infoCard(icon: Icons.wc_outlined, title: 'เพศ', value: row['gender']?.toString() ?? '-'),
                   _infoCard(icon: Icons.cake_outlined, title: 'วัน เดือน ปี เกิด', value: row['birth_date']?.toString() ?? '-'),

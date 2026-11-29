@@ -823,7 +823,7 @@ class _FileLibraryPageState extends State<FileLibraryPage> {
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF00695C), Color(0xFF00897B), Color(0xFF42A5F5)],
+              colors: [Color(0xFF00695C), Color(0xFF00897B), Color(0xFF80CBC4)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
@@ -848,13 +848,14 @@ class _FileLibraryPageState extends State<FileLibraryPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: pickAndUpload,
+        backgroundColor: const Color(0xFF00897B), foregroundColor: Colors.white,
         icon: const Icon(Icons.upload_file_rounded),
         label: const Text('อัปโหลดไฟล์'),
       ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFF0FAF8), Color(0xFFEAF4FF), Color(0xFFF8F5FF)],
+            colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -1005,7 +1006,7 @@ class _FileLibraryPageState extends State<FileLibraryPage> {
           Row(children: [
             Icon(Icons.inventory_2_outlined, color: scheme.primary),
             const SizedBox(width: 8),
-            Text('รายการในคลัง ${list.length} รายการ', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+            Text('รายการในคลัง ${list.length} รายการ', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFFFFE7A3))),
             const Spacer(),
             if (loadingFiles) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
             if (isAdmin && !loadingRole) ...[
@@ -1072,7 +1073,7 @@ class _FileLibraryPageState extends State<FileLibraryPage> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isImage
-                  ? [const Color(0xFF80CBC4), const Color(0xFF26A69A)]
+                  ? [const Color(0xFF80CBC4), const Color(0xFF123C70)]
                   : [const Color(0xFF90CAF9), const Color(0xFF42A5F5)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,

@@ -141,7 +141,7 @@ class _CommunityCareerProjectsPageState extends State<CommunityCareerProjectsPag
               children: [
                 const CircleAvatar(
                   backgroundColor: Color(0xFFE4F4F1),
-                  child: Icon(Icons.handyman_outlined, color: Color(0xFF087F78)),
+                  child: Icon(Icons.handyman_outlined, color: Color(0xFFB68B2D)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -215,15 +215,15 @@ class _CommunityCareerProjectsPageState extends State<CommunityCareerProjectsPag
       (sum, row) => sum + (row['participants_count'] as num? ?? 0).toInt(),
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FA),
+      backgroundColor: const Color(0xFF073747),
       appBar: AppBar(
         title: const Text('โครงการพัฒนาอาชีพชุมชน'),
-        backgroundColor: const Color(0xFF087F78),
+        backgroundColor: const Color(0xFFB68B2D),
         foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _form(),
-        backgroundColor: const Color(0xFF087F78),
+        backgroundColor: const Color(0xFFB68B2D),
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('เพิ่มโครงการ'),
@@ -234,7 +234,7 @@ class _CommunityCareerProjectsPageState extends State<CommunityCareerProjectsPag
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF087F78), Color(0xFF25A18E)]),
+              gradient: const LinearGradient(colors: [Color(0xFF9A741F), Color(0xFFB68B2D), Color(0xFFE4C66B)]),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
@@ -290,8 +290,38 @@ class _CareerForm extends StatefulWidget {
 class _CareerFormState extends State<_CareerForm> {
   final form=GlobalKey<FormState>(); final picker=ImagePicker();
   late final TextEditingController title,course,duration,target,male,female,venue,details,objectives,outcomes,problems,suggestions;
+  final List<TextEditingController> youtubeTitles = [];
+  final List<TextEditingController> youtubeUrls = [];
+  static const knowledgeLabels = <String>[
+    'สร้างอาชีพ', 'เพิ่มรายได้', 'ลดรายจ่าย', 'แก้ไขปัญหาในการดำรงชีวิต',
+    'มีทักษะ', 'สร้างมูลค่าเพิ่ม', 'พัฒนาสู่วิสาหกิจชุมชน',
+  ];
+  final List<TextEditingController> knowledgeMale = [];
+  final List<TextEditingController> knowledgeFemale = [];
   late String district; final List<XFile> photos=[]; late List<String> oldPhotos; bool saving=false;
-  @override void initState(){super.initState();final r=widget.existing??{}; title=TextEditingController(text:r['project_title']??'');course=TextEditingController(text:r['course_name']??'');duration=TextEditingController(text:r['activity_duration']??'');target=TextEditingController(text:r['target_group']??'');male=TextEditingController(text:'${r['male_count']??0}');female=TextEditingController(text:'${r['female_count']??0}');venue=TextEditingController(text:r['venue']??'');details=TextEditingController(text:r['details']??'');objectives=TextEditingController(text:r['objectives']??'');outcomes=TextEditingController(text:r['outcomes']??'');problems=TextEditingController(text:r['problems']??'');suggestions=TextEditingController(text:r['suggestions']??'');district=(r['subdistrict']??widget.defaultSubdistrict).toString();if(! _CareerFormState.districts.contains(district))district='ดาโต๊ะ';oldPhotos=List<String>.from(r['photo_drive_ids']??const[]);male.addListener(_refresh);female.addListener(_refresh);}
+  @override void initState(){super.initState();final r=widget.existing??{}; title=TextEditingController(text:r['project_title']??'');course=TextEditingController(text:r['course_name']??'');duration=TextEditingController(text:r['activity_duration']??'');target=TextEditingController(text:r['target_group']??'');male=TextEditingController(text:'${r['male_count']??0}');female=TextEditingController(text:'${r['female_count']??0}');venue=TextEditingController(text:r['venue']??'');details=TextEditingController(text:r['details']??'');objectives=TextEditingController(text:r['objectives']??'');outcomes=TextEditingController(text:r['outcomes']??'');problems=TextEditingController(text:r['problems']??'');suggestions=TextEditingController(text:r['suggestions']??'');final savedYoutube=r['youtube_links'];if(savedYoutube is List){for(final item in savedYoutube){if(item is Map){youtubeTitles.add(TextEditingController(text:item['title']?.toString()??''));youtubeUrls.add(TextEditingController(text:item['url']?.toString()??''));}}}if(youtubeTitles.isEmpty){youtubeTitles.add(TextEditingController());youtubeUrls.add(TextEditingController());}final savedKnowledge = _decodeKnowledge(r['knowledge_application']);for(var i=0;i<knowledgeLabels.length;i++){final item = i < savedKnowledge.length ? savedKnowledge[i] : <String,dynamic>{};final m = TextEditingController(text:'${item['male'] ?? 0}');final f = TextEditingController(text:'${item['female'] ?? 0}');knowledgeMale.add(m);knowledgeFemale.add(f);m.addListener(_refresh);f.addListener(_refresh);}district=(r['subdistrict']??widget.defaultSubdistrict).toString();if(! _CareerFormState.districts.contains(district))district='ดาโต๊ะ';oldPhotos=List<String>.from(r['photo_drive_ids']??const[]);male.addListener(_refresh);female.addListener(_refresh);}
+
+  List<Map<String,dynamic>> _decodeKnowledge(dynamic raw) {
+    dynamic value = raw;
+    if (value is String && value.trim().isNotEmpty) { try { value = jsonDecode(value); } catch (_) {} }
+    if (value is Map && value['items'] is List) return (value['items'] as List).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
+    if (value is List) return value.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
+    return <Map<String,dynamic>>[];
+  }
+
+  int _knowledgeValue(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
+  int _knowledgeRowTotal(int i) => _knowledgeValue(knowledgeMale[i]) + _knowledgeValue(knowledgeFemale[i]);
+  int get _knowledgeGrandTotal => List.generate(knowledgeLabels.length, (i) => _knowledgeRowTotal(i)).fold(0, (a,b)=>a+b);
+
+  Map<String,dynamic> _knowledgePayload() => {
+    'items': List.generate(knowledgeLabels.length, (i) => {
+      'key': 'item_${i+1}', 'label': knowledgeLabels[i],
+      'male': _knowledgeValue(knowledgeMale[i]),
+      'female': _knowledgeValue(knowledgeFemale[i]),
+      'total': _knowledgeRowTotal(i),
+    }),
+    'total': _knowledgeGrandTotal,
+  };
   static const districts=['เกาะเปาะ','ลิปะสะโง','คอลอตันหยง','ดอนรัก','ดาโต๊ะ','ตุยง','ท่ากำชำ','บางเขา','บางตาวา','บ่อทอง','ปุโละปุโย','ยาบี'];
   void _refresh() {
     if (mounted) setState(() {});
@@ -318,137 +348,383 @@ class _CareerFormState extends State<_CareerForm> {
       padding: const EdgeInsets.only(bottom: 11),
       child: TextFormField(
         controller: controller,
+        style: const TextStyle(color: Color(0xFF142B3A), fontSize: 16, fontWeight: FontWeight.w700),
         maxLines: lines,
         keyboardType: number ? TextInputType.number : null,
         validator: (required || number) ? validator : null,
         decoration: InputDecoration(
           labelText: label,
+          labelStyle: const TextStyle(color: Color(0xFF754900), fontSize: 15, fontWeight: FontWeight.w900),
+          floatingLabelStyle: const TextStyle(color: Color(0xFF754900), fontSize: 14, fontWeight: FontWeight.w900),
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          contentPadding: const EdgeInsets.fromLTRB(16, 30, 16, 18),
           filled: true,
-          fillColor: const Color(0xFFF6F8FA),
+          fillColor: Colors.white,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
-            borderSide: BorderSide.none,
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: Color(0xFFD8B75A), width: 1.1),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: Color(0xFFD8B75A), width: 1.1),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: Color(0xFFB68B2D), width: 2),
           ),
         ),
       ),
     );
   }
 
+  Widget _knowledgeApplicationEditor() {
+    return Container(
+      margin: const EdgeInsets.only(top: 16, bottom: 14),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: const Color(0xFF123C54),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFFFD978), width: 1.2),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('การนำความรู้ไปใช้', style: TextStyle(color: Color(0xFF916817), fontSize: 17, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        const Text('(ตั้งแต่สร้างอาชีพถึงพัฒนาสู่วิสาหกิจชุมชน)', style: TextStyle(color: Color(0xFF657384), fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        ...List.generate(knowledgeLabels.length, (i) => Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Color(0xFFE8D9B0)), borderRadius: BorderRadius.circular(10)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${i+1}. ${knowledgeLabels[i]}', style: const TextStyle(color: Color(0xFF39495A), fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: _field('ชาย (คน)', knowledgeMale[i], number: true)),
+              const SizedBox(width: 8),
+              Expanded(child: _field('หญิง (คน)', knowledgeFemale[i], number: true)),
+            ]),
+            Align(alignment: Alignment.centerRight, child: Text('รวม ${_knowledgeRowTotal(i)} คน', style: const TextStyle(color: Color(0xFF916817), fontWeight: FontWeight.w900))),
+          ]),
+        )),
+        Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12), decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(10)), child: Text('รวมทั้งหมด ${_knowledgeGrandTotal} คน', style: const TextStyle(color: Color(0xFF123C70), fontSize: 16, fontWeight: FontWeight.w900))),
+      ]),
+    );
+  }
+
+  Widget _youtubeEditor() => Container(
+        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF123C54),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFFFD978)),
+        ),
+        child: Column(children: [
+          Row(children: [
+            const Expanded(
+              child: Text('YouTube (เพิ่มได้หลายลิงก์)',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900)),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFFFD978),
+                textStyle: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w900),
+              ),
+              onPressed: () => setState(() {
+                youtubeTitles.add(TextEditingController());
+                youtubeUrls.add(TextEditingController());
+              }),
+              icon: const Icon(Icons.add, color: Color(0xFFFFD978)),
+              label: const Text('เพิ่มลิงก์'),
+            ),
+          ]),
+          ...List.generate(
+              youtubeTitles.length,
+              (i) => Row(children: [
+                    Expanded(
+                        child: Column(children: [
+                      _field('ชื่อเรื่องวิดีโอ ${i + 1}', youtubeTitles[i]),
+                      _field('ลิงก์ YouTube', youtubeUrls[i])
+                    ])),
+                    IconButton(
+                        tooltip: 'ลบลิงก์นี้',
+                        onPressed: youtubeTitles.length == 1
+                            ? null
+                            : () => setState(() {
+                                  youtubeTitles.removeAt(i).dispose();
+                                  youtubeUrls.removeAt(i).dispose();
+                                }),
+                        icon: const Icon(Icons.delete_outline,
+                            color: Colors.redAccent, size: 26))
+                  ]))
+        ]));
+
   Future<void> _pick()async{final p=await picker.pickMultiImage(imageQuality:82);if(p.isNotEmpty)setState(()=>photos.addAll(p));}
-  Future<void> _save()async{if(!form.currentState!.validate())return;setState(()=>saving=true);try{final user=widget.db.auth.currentUser;if(user==null)throw Exception('กรุณาเข้าสู่ระบบใหม่');final ids=[...oldPhotos];for(final p in photos){final Uint8List bytes=await p.readAsBytes();final result=await widget.drive.upload(bytes:bytes,fileName:p.name,mimeType:p.mimeType??'image/jpeg',folderName:'$district/โครงการพัฒนาอาชีพชุมชน',category:'other',subdistrict:district);final id=(result['id']??'').toString();if(id.isNotEmpty)ids.add(id);}final m=int.parse(male.text),f=int.parse(female.text);final payload=<String,dynamic>{'project_title':title.text.trim(),'course_name':course.text.trim(),'activity_duration':duration.text.trim(),'target_group':target.text.trim(),'male_count':m,'female_count':f,'participants_count':m+f,'subdistrict':district,'venue':venue.text.trim(),'details':details.text.trim(),'objectives':objectives.text.trim(),'outcomes':outcomes.text.trim(),'problems':problems.text.trim(),'suggestions':suggestions.text.trim(),'photo_drive_ids':ids};if(widget.existing==null){payload['created_by']=user.id;await widget.db.from('community_career_projects').insert(payload);}else{await widget.db.from('community_career_projects').update(payload).eq('id',widget.existing!['id']);}if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('บันทึกไม่สำเร็จ: $e'),backgroundColor:Colors.red));}finally{if(mounted)setState(()=>saving=false);}}
-  @override void dispose(){male.removeListener(_refresh);female.removeListener(_refresh);for(final c in [title,course,duration,target,male,female,venue,details,objectives,outcomes,problems,suggestions]){c.dispose();}super.dispose();}
+  Future<void> _save()async{if(!form.currentState!.validate())return;setState(()=>saving=true);try{final user=widget.db.auth.currentUser;if(user==null)throw Exception('กรุณาเข้าสู่ระบบใหม่');final ids=[...oldPhotos];for(final p in photos){final Uint8List bytes=await p.readAsBytes();final result=await widget.drive.upload(bytes:bytes,fileName:p.name,mimeType:p.mimeType??'image/jpeg',folderName:'$district/โครงการพัฒนาอาชีพชุมชน',category:'other',subdistrict:district);final id=(result['id']??'').toString();if(id.isNotEmpty)ids.add(id);}final m=int.parse(male.text),f=int.parse(female.text);final payload=<String,dynamic>{'project_title':title.text.trim(),'course_name':course.text.trim(),'activity_duration':duration.text.trim(),'target_group':target.text.trim(),'male_count':m,'female_count':f,'participants_count':m+f,'knowledge_application':_knowledgePayload(),'subdistrict':district,'venue':venue.text.trim(),'details':details.text.trim(),'objectives':objectives.text.trim(),'outcomes':outcomes.text.trim(),'problems':problems.text.trim(),'suggestions':suggestions.text.trim(),'youtube_links':List.generate(youtubeTitles.length,(i)=>{'title':youtubeTitles[i].text.trim(),'url':youtubeUrls[i].text.trim()}).where((e)=>(e['title'] as String).isNotEmpty&&(e['url'] as String).isNotEmpty).toList(),'photo_drive_ids':ids};if(widget.existing==null){payload['created_by']=user.id;await widget.db.from('community_career_projects').insert(payload);}else{await widget.db.from('community_career_projects').update(payload).eq('id',widget.existing!['id']);}if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('บันทึกไม่สำเร็จ: $e'),backgroundColor:Colors.red));}finally{if(mounted)setState(()=>saving=false);}}
+  @override void dispose(){male.removeListener(_refresh);female.removeListener(_refresh);for(final c in [title,course,duration,target,male,female,venue,details,objectives,outcomes,problems,suggestions,...youtubeTitles,...youtubeUrls,...knowledgeMale,...knowledgeFemale]){c.removeListener(_refresh);c.dispose();}super.dispose();}
   @override
   Widget build(BuildContext context) {
     final total = (int.tryParse(male.text) ?? 0) +
         (int.tryParse(female.text) ?? 0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FA),
+      backgroundColor: const Color(0xFF073747),
       appBar: AppBar(
         title: Text(widget.existing == null
             ? 'เพิ่มโครงการพัฒนาอาชีพชุมชน'
             : 'แก้ไขโครงการพัฒนาอาชีพชุมชน'),
-        backgroundColor: const Color(0xFF087F78),
         foregroundColor: Colors.white,
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF98721F), Color(0xFFB68B2D), Color(0xFFD7B65B)]))),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: saving ? null : () => Navigator.pop(context, false),
         ),
       ),
-      body: SafeArea(
-        child: Form(
-          key: form,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              _field('ชื่อโครงการ/กิจกรรม *', title, required: true),
-              _field('ชื่อหลักสูตร *', course, required: true),
-              _field('ระยะเวลาจัดกิจกรรม', duration),
-              _field('กลุ่มเป้าหมาย', target),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text('จำนวนผู้เข้าร่วม',
-                    style: TextStyle(fontWeight: FontWeight.w900)),
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _field('ชาย (คน)', male, number: true)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _field('หญิง (คน)', female, number: true)),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE7F5F2),
-                  borderRadius: BorderRadius.circular(10),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Form(
+            key: form,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF98721F), Color(0xFFB68B2D), Color(0xFFE1C36A)],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .20),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.handyman_rounded,
+                            color: Colors.white, size: 30),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('โครงการพัฒนาอาชีพชุมชน',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w900)),
+                            SizedBox(height: 4),
+                            Text('กรอกข้อมูลโครงการ ผลการดำเนินงาน และการนำความรู้ไปใช้',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Text('รวมผู้เข้าร่วม $total คน',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF087F78))),
-              ),
-              DropdownButtonFormField<String>(
-                value: district,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'ตำบล',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                Card(
+                  color: Colors.white,
+                  elevation: 0,
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: const BorderSide(color: Color(0xFFD8B75A), width: 1.2),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF98721F), Color(0xFFD0A943)],
+                                ),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: const Icon(Icons.info_outline,
+                                  color: Colors.white),
+                            ),
+                            const SizedBox(width: 12),
+                            const Text('ข้อมูลโครงการ',
+                                style: TextStyle(
+                                    color: Color(0xFF916817),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900)),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        _field('ชื่อโครงการ/กิจกรรม *', title, required: true),
+                        _field('ชื่อหลักสูตร *', course, required: true),
+                        _field('ระยะเวลาจัดกิจกรรม', duration),
+                        _field('กลุ่มเป้าหมาย', target),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8, bottom: 10),
+                          child: Text('จำนวนผู้เข้าร่วม',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF916817),
+                                  fontSize: 16)),
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: _field('ชาย (คน)', male, number: true)),
+                            const SizedBox(width: 10),
+                            Expanded(child: _field('หญิง (คน)', female, number: true)),
+                          ],
+                        ),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF3D1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text('รวมผู้เข้าร่วม $total คน',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF123C70))),
+                        ),
+                        _knowledgeApplicationEditor(),
+                        DropdownButtonFormField<String>(
+                          value: district,
+                          isExpanded: true,
+                          style: const TextStyle(
+                              color: Color(0xFF142B3A),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700),
+                          decoration: const InputDecoration(
+                            labelText: 'ตำบล',
+                            labelStyle: TextStyle(
+                                color: Color(0xFF754900),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900),
+                            floatingLabelStyle: TextStyle(
+                                color: Color(0xFF754900),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900),
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                            contentPadding: EdgeInsets.fromLTRB(16, 30, 16, 18),
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(15)),
+                              borderSide: BorderSide(color: Color(0xFFD8B75A)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(15)),
+                              borderSide: BorderSide(
+                                  color: Color(0xFFD8B75A), width: 1.2),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(15)),
+                              borderSide: BorderSide(
+                                  color: Color(0xFFB68B2D), width: 2),
+                            ),
+                          ),
+                          items: districts
+                              .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                              .toList(),
+                          onChanged: widget.isAdmin
+                              ? (v) => setState(() => district = v ?? district)
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        _field('สถานที่จัดกิจกรรม', venue),
+                        _youtubeEditor(),
+                        _field('รายละเอียดโครงการ', details, lines: 3),
+                        _field('วัตถุประสงค์', objectives, lines: 2),
+                        _field('ผลที่ได้รับ', outcomes, lines: 3),
+                        _field('ปัญหา/อุปสรรค', problems, lines: 2),
+                        _field('ข้อเสนอแนะ', suggestions, lines: 2),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF916817),
+                            side: const BorderSide(
+                                color: Color(0xFFB68B2D), width: 1.4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 13),
+                          ),
+                          onPressed: saving ? null : _pick,
+                          icon: const Icon(Icons.add_photo_alternate),
+                          label: Text(
+                              'เพิ่มภาพกิจกรรม (${oldPhotos.length + photos.length} ภาพ)'),
+                        ),
+                        if (photos.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text('เลือกภาพใหม่ ${photos.length} ภาพ',
+                                style: const TextStyle(color: Color(0xFF526273))),
+                          ),
+                        if (oldPhotos.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text('มีภาพเดิม ${oldPhotos.length} ภาพใน Google Drive',
+                                style: const TextStyle(color: Color(0xFF526273))),
+                          ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: saving ? null : _save,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFB68B2D),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14)),
+                            ),
+                            icon: saving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.save),
+                            label: Text(saving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'),
+                          ),
+                        ),
+                        Center(
+                          child: TextButton(
+                            onPressed: saving
+                                ? null
+                                : () => Navigator.pop(context, false),
+                            child: const Text('ยกเลิก',
+                                style: TextStyle(color: Color(0xFF916817))),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                items: districts
-                    .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                    .toList(),
-                onChanged: widget.isAdmin
-                    ? (v) => setState(() => district = v ?? district)
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              _field('สถานที่จัดกิจกรรม', venue),
-              _field('รายละเอียดโครงการ', details, lines: 3),
-              _field('วัตถุประสงค์', objectives, lines: 2),
-              _field('ผลที่ได้รับ', outcomes, lines: 3),
-              _field('ปัญหา/อุปสรรค', problems, lines: 2),
-              _field('ข้อเสนอแนะ', suggestions, lines: 2),
-              OutlinedButton.icon(
-                onPressed: saving ? null : _pick,
-                icon: const Icon(Icons.add_photo_alternate),
-                label: Text('เพิ่มภาพกิจกรรม (${oldPhotos.length + photos.length} ภาพ)'),
-              ),
-              if (photos.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('เลือกภาพใหม่ ${photos.length} ภาพ'),
-                ),
-              if (oldPhotos.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('มีภาพเดิม ${oldPhotos.length} ภาพใน Google Drive'),
-                ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: saving ? null : _save,
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF087F78),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                icon: saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.save),
-                label: Text(saving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'),
-              ),
-              TextButton(
-                onPressed: saving ? null : () => Navigator.pop(context, false),
-                child: const Text('ยกเลิก'),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -472,6 +748,40 @@ class _CareerProjectDetailPageState extends State<_CareerProjectDetailPage> {
   List<String> get photoIds => List<String>.from(widget.row['photo_drive_ids'] ?? const []);
   String value(String key) => (widget.row[key] ?? '').toString().trim().isEmpty ? '-' : (widget.row[key] ?? '').toString().trim();
   String get title => value('project_title');
+  List<MapEntry<String, String>> _knowledgeFields(dynamic raw) {
+    dynamic data = raw;
+    if (data is String && data.trim().isNotEmpty) {
+      try { data = jsonDecode(data); } catch (_) { data = null; }
+    }
+    final rawItems = data is Map ? data['items'] : null;
+    const labels = <String>[
+      'สร้างอาชีพ', 'เพิ่มรายได้', 'ลดรายจ่าย',
+      'แก้ไขปัญหาในการดำรงชีวิต', 'มีทักษะ',
+      'สร้างมูลค่าเพิ่ม', 'พัฒนาสู่วิสาหกิจชุมชน',
+    ];
+    int count(dynamic value) => value is num
+        ? value.toInt()
+        : int.tryParse(value?.toString() ?? '') ?? 0;
+    final items = rawItems is List
+        ? rawItems.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : <Map<String, dynamic>>[];
+    final result = <MapEntry<String, String>>[
+      const MapEntry('การนำความรู้ไปใช้ (ตั้งแต่สร้างอาชีพถึงพัฒนาสู่วิสาหกิจชุมชน)', 'ผลการดำเนินงาน'),
+    ];
+    var calculatedTotal = 0;
+    for (var i = 0; i < labels.length; i++) {
+      final item = i < items.length ? items[i] : <String, dynamic>{};
+      final male = count(item['male']);
+      final female = count(item['female']);
+      final total = item['total'] == null ? male + female : count(item['total']);
+      calculatedTotal += total;
+      result.add(MapEntry(labels[i], 'ชาย $male คน / หญิง $female คน / รวม $total คน'));
+    }
+    final storedTotal = data is Map ? data['total'] : null;
+    final grandTotal = storedTotal == null ? calculatedTotal : count(storedTotal);
+    result.add(MapEntry('รวมทั้งหมด (คน)', '$grandTotal คน'));
+    return result;
+  }
   static String xml(String s) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
 
   // The bundled Thai font is a subset and omits some ASCII punctuation/digits.
@@ -499,6 +809,7 @@ class _CareerProjectDetailPageState extends State<_CareerProjectDetailPage> {
     MapEntry('จำนวนผู้เข้าร่วมชาย', '${widget.row['male_count'] ?? 0} คน'),
     MapEntry('จำนวนผู้เข้าร่วมหญิง', '${widget.row['female_count'] ?? 0} คน'),
     MapEntry('รวมผู้เข้าร่วม', '${widget.row['participants_count'] ?? 0} คน'),
+    ..._knowledgeFields(widget.row['knowledge_application']),
     MapEntry('ตำบล', value('subdistrict')),
     MapEntry('สถานที่จัดกิจกรรม', value('venue')),
     MapEntry('รายละเอียดโครงการ', value('details')),
@@ -654,14 +965,14 @@ class _CareerProjectDetailPageState extends State<_CareerProjectDetailPage> {
 
   Widget info(String label, dynamic raw) {
     final text = (raw ?? '').toString().trim();
-    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Color(0xFF087F78), fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(text.isEmpty ? '-' : text, style: const TextStyle(fontSize: 15, height: 1.4))]));
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Color(0xFFB68B2D), fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(text.isEmpty ? '-' : text, style: const TextStyle(fontSize: 15, height: 1.4))]));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FA),
-      appBar: AppBar(title: const Text('รายละเอียดโครงการ'), backgroundColor: const Color(0xFF087F78), foregroundColor: Colors.white),
+      backgroundColor: const Color(0xFF073747),
+      appBar: AppBar(title: const Text('รายละเอียดโครงการ'), backgroundColor: const Color(0xFFB68B2D), foregroundColor: Colors.white),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('พิมพ์และส่งออกรายงาน', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),

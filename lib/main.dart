@@ -49,14 +49,18 @@ class NongChikLibraryApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'NotoSansThai',
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF00796B),
+          seedColor: const Color(0xFFB68B2D),
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF3F8F7),
+        scaffoldBackgroundColor: const Color(0xFF071B38),
+        dividerColor: const Color(0xFFD8B75A),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(color: Color(0xFFD8B75A)),
+        listTileTheme: const ListTileThemeData(iconColor: Color(0xFFD8B75A)),
+        tabBarTheme: const TabBarThemeData(labelColor: Color(0xFFFFE7A3), unselectedLabelColor: Color(0xFFB9CBE2), indicatorColor: Color(0xFFD8B75A)),
         visualDensity: VisualDensity.adaptivePlatformDensity,
         splashFactory: InkSparkle.splashFactory,
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF00897B),
+          backgroundColor: Color(0xFF082653),
           foregroundColor: Colors.white,
           elevation: 0,
           scrolledUnderElevation: 2,
@@ -65,12 +69,12 @@ class NongChikLibraryApp extends StatelessWidget {
         ),
         cardTheme: CardThemeData(
           elevation: 7,
-          shadowColor: Color(0x33005E54),
-          surfaceTintColor: Color(0xFFE0F2F1),
+          shadowColor: Color(0x6689CFFF),
+          surfaceTintColor: Color(0xFFEAF3FF),
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(20)),
-            side: BorderSide(color: Color(0xFFD5EAE6)),
+            side: BorderSide(color: Color(0xFFD8B75A), width: 1),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -78,27 +82,29 @@ class NongChikLibraryApp extends StatelessWidget {
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFFD3E4E0)),
+            borderSide: BorderSide(color: Color(0xFFB9CBE2)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFFD3E4E0)),
+            borderSide: BorderSide(color: Color(0xFFB9CBE2)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFF00897B), width: 2),
+            borderSide: BorderSide(color: Color(0xFFD8B75A), width: 2),
           ),
         ),
         chipTheme: ChipThemeData(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          side: BorderSide(color: Color(0xFFD2E5E1)),
+          side: BorderSide(color: Color(0xFFD8B75A)),
           padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFB68B2D),
+            foregroundColor: Colors.white,
             minimumSize: const Size.fromHeight(48),
             elevation: 3,
-            shadowColor: Color(0x55005E54),
+            shadowColor: Color(0x66D8B75A),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
             ),
@@ -106,12 +112,30 @@ class NongChikLibraryApp extends StatelessWidget {
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF123C70),
             minimumSize: const Size.fromHeight(46),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-            side: const BorderSide(color: Color(0xFF80CBC4), width: 1.4),
+            side: const BorderSide(color: Color(0xFFD8B75A), width: 1.4),
           ),
         ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF123C70),
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(48),
+            elevation: 3,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFF123C70), textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(foregroundColor: const Color(0xFFB68B2D)),
+        ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFFB68B2D),
+          foregroundColor: Colors.white,
           elevation: 8,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
         ),

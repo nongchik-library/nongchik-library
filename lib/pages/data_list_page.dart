@@ -16,6 +16,27 @@ enum DataType {
 }
 
 extension DataTypeX on DataType {
+  /// สีประจำเมนูตามแถบเมนูหลัก ใช้ร่วมกันทั้งหน้ารายการและหน้าเพิ่ม/แก้ไข
+  Color get accentColor {
+    switch (this) {
+      case DataType.learningResource:
+        return const Color(0xFF4CAF50);
+      case DataType.localWisdom:
+        return const Color(0xFF009688);
+      case DataType.localScholar:
+        return const Color(0xFF7B1FA2);
+      case DataType.communityBookHouse:
+        return const Color(0xFF2196F3);
+      case DataType.subdistrictLearningCenter:
+        return const Color(0xFF4656B5);
+      case DataType.touristAttraction:
+        return const Color(0xFFE91E63);
+      case DataType.traditionalFood:
+        return const Color(0xFFFF9800);
+      case DataType.villageBookCorner:
+        return const Color(0xFF7952B5);
+    }
+  }
   String get table {
     switch (this) {
       case DataType.learningResource:
@@ -305,36 +326,17 @@ class _DataListPageState extends State<DataListPage> {
     _applyFilters();
   }
 
-  List<Color> get _gradientColors {
-    switch (widget.type) {
-      case DataType.learningResource:
-        return const [Color(0xFF00796B), Color(0xFF26A69A), Color(0xFF80CBC4)];
-      case DataType.localWisdom:
-        return const [Color(0xFF2E7D32), Color(0xFF66BB6A), Color(0xFFA5D6A7)];
-      case DataType.localScholar:
-        return const [Color(0xFF6A1B9A), Color(0xFFAB47BC), Color(0xFFE1BEE7)];
-      case DataType.communityBookHouse:
-        return const [Color(0xFF1565C0), Color(0xFF42A5F5), Color(0xFFBBDEFB)];
-      case DataType.subdistrictLearningCenter:
-        return const [Color(0xFF3949AB), Color(0xFF5C6BC0), Color(0xFFC5CAE9)];
-      case DataType.touristAttraction:
-        return const [Color(0xFFE65100), Color(0xFFFF8A65), Color(0xFFFFCC80)];
-      case DataType.traditionalFood:
-        return const [Color(0xFFF57C00), Color(0xFFFFB300), Color(0xFFFFE082)];
-      case DataType.villageBookCorner:
-        return const [Color(0xFF00838F), Color(0xFF26C6DA), Color(0xFFB2EBF2)];
-    }
-  }
+  Color get _accent => widget.type.accentColor;
 
-  Color get _accent => _gradientColors.first;
+  List<Color> get _gradientColors => [
+    Color.lerp(_accent, Colors.black, .34)!,
+    _accent,
+    Color.lerp(_accent, Colors.white, .30)!,
+  ];
 
   BoxDecoration get _pageDecoration => BoxDecoration(
     gradient: LinearGradient(
-      colors: [
-        _gradientColors[2].withOpacity(.16),
-        const Color(0xFFF8FBFC),
-        _gradientColors[1].withOpacity(.08),
-      ],
+      colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -647,7 +649,7 @@ class _DataListPageState extends State<DataListPage> {
       ),
       floatingActionButton: DecoratedBox(
         decoration: BoxDecoration(gradient: LinearGradient(colors: _gradientColors), borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: _accent.withOpacity(.25), blurRadius: 15, offset: const Offset(0, 7))]),
-        child: FloatingActionButton.extended(backgroundColor: Colors.transparent, elevation: 0, onPressed: () => _openForm(), icon: const Icon(Icons.add), label: const Text('เพิ่มข้อมูล', style: TextStyle(fontWeight: FontWeight.w800))),
+        child: FloatingActionButton.extended(backgroundColor: Colors.transparent, foregroundColor: Colors.white, elevation: 0, onPressed: () => _openForm(), icon: const Icon(Icons.add), label: const Text('เพิ่มข้อมูล', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
       ),
       body: Container(decoration: _pageDecoration, child: Column(children: [_sectionHeader(), Expanded(child: _buildBody(context))])),
     );

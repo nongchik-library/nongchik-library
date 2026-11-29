@@ -256,10 +256,10 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Container(
         constraints: const BoxConstraints(minHeight: 112),
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white.withValues(alpha: .98), color.withValues(alpha: .08)]),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(color, Colors.white, .10)!, Color.lerp(color, const Color(0xFF071B38), .18)!]),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white.withValues(alpha: .95)),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: .10), blurRadius: 20, offset: const Offset(0, 8))],
+          border: Border.all(color: Colors.white.withValues(alpha: .88), width: 1.35),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: .24), blurRadius: 20, offset: const Offset(0, 8))],
         ),
         child: Padding(
           padding: EdgeInsets.all(compact ? 11 : 17),
@@ -267,10 +267,10 @@ class _DashboardPageState extends State<DashboardPage> {
             Container(width: compact ? 38 : 54, height: compact ? 38 : 54, decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withValues(alpha: .72)]), borderRadius: BorderRadius.circular(17), boxShadow: [BoxShadow(color: color.withValues(alpha: .25), blurRadius: 10, offset: const Offset(0, 5))]), child: Icon(icon, color: Colors.white, size: 29)),
             SizedBox(width: compact ? 8 : 13),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10 : 13, fontWeight: FontWeight.w700, color: Color(0xFF5D6B78))),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10 : 13, fontWeight: FontWeight.w800, color: Colors.white)),
               const SizedBox(height: 3),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 20 : 25, fontWeight: FontWeight.w900, color: color)),
-              if (caption != null) Text(caption, style: const TextStyle(fontSize: 11, color: Color(0xFF8A969F))),
+              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 20 : 25, fontWeight: FontWeight.w900, color: Colors.white)),
+              if (caption != null) Text(caption, style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: .88), fontWeight: FontWeight.w600)),
             ])),
           ]),
         ),
@@ -287,7 +287,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Row(children: [
       Container(width: 42, height: 42, decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withValues(alpha: .72)]), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Colors.white, size: 22)),
       const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF17324A))), Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF788794)))])),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF102B4E))), Text(subtitle, style: const TextStyle(fontSize: 11, color: Color(0xFF526779)))])),
     ]);
   }
 
@@ -331,12 +331,12 @@ class _DashboardPageState extends State<DashboardPage> {
       final n = totalFor(types[i]);
       final share = total == 0 ? 0 : (n / total * 100).round();
       return Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 3),
         child: Row(
           children: [
             Container(width: 10, height: 10, decoration: BoxDecoration(color: _menuColor(types[i]), shape: BoxShape.circle)),
             const SizedBox(width: 8),
-            Expanded(child: Text(_typeTitle(types[i]), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(_typeTitle(types[i]), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700))),
             const SizedBox(width: 5),
             Text('$n ($share%)', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF687681))),
           ],
@@ -356,7 +356,7 @@ class _DashboardPageState extends State<DashboardPage> {
     }
 
     return SizedBox(
-      height: 245,
+      height: 270,
       child: Row(
         children: [
           chart,
@@ -401,7 +401,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F7F8),
+      backgroundColor: const Color(0xFF073747),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
@@ -410,19 +410,19 @@ class _DashboardPageState extends State<DashboardPage> {
           'Dashboard • ภาพรวมความก้าวหน้า',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF17324A), fontSize: MediaQuery.sizeOf(context).width < 380 ? 11 : (MediaQuery.sizeOf(context).width < 500 ? 13 : 20)),
+          style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFFE7A3), fontSize: MediaQuery.sizeOf(context).width < 380 ? 11 : (MediaQuery.sizeOf(context).width < 500 ? 13 : 20)),
         ),
         actions: [
           if (widget.showMenuButton)
             IconButton(
               tooltip: 'เปิดเมนู',
-              icon: const Icon(Icons.menu_rounded, color: Color(0xFF17324A)),
+              icon: const Icon(Icons.menu_rounded, color: Color(0xFFFFE7A3)),
               onPressed: widget.onMenuPressed,
             ),
           _headerAction(
             icon: Icons.refresh_rounded,
             label: 'รีเฟรช',
-            color: const Color(0xFF16A085),
+            color: const Color(0xFFD8B75A),
             onPressed: loading ? null : load,
           ),
           _headerAction(
@@ -451,7 +451,7 @@ class _DashboardPageState extends State<DashboardPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFEAF9F8), Color(0xFFF7F3FF), Color(0xFFFDF7EA)],
+            colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
           ),
         ),
         child: loading
@@ -654,7 +654,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       color: const Color(0xFFE0F4F1),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
-                                    child: const Icon(Icons.engineering_rounded, color: Color(0xFF00897B), size: 30),
+                                    child: const Icon(Icons.engineering_rounded, color: Color(0xFF98701D), size: 30),
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(
@@ -662,7 +662,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         const Text('โครงการศูนย์ฝึกพัฒนาอาชีพ',
-                                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF17324A))),
+                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF102B4E))),
                                         const SizedBox(height: 4),
                                         Text('ข้อมูลโครงการและกิจกรรมพัฒนาอาชีพชุมชน',
                                           style: TextStyle(fontSize: 12, color: Colors.blueGrey.shade600)),
@@ -673,12 +673,12 @@ class _DashboardPageState extends State<DashboardPage> {
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                                     decoration: BoxDecoration(color: const Color(0xFFE0F4F1), borderRadius: BorderRadius.circular(14)),
                                     child: Column(children: [
-                                      Text('$careerProjectCount', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF00897B))),
-                                      const Text('โครงการ', style: TextStyle(fontSize: 10, color: Color(0xFF00897B))),
+                                      Text('$careerProjectCount', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF76530B))),
+                                      const Text('โครงการ', style: TextStyle(fontSize: 10, color: Color(0xFF76530B))),
                                     ]),
                                   ),
                                   const SizedBox(width: 8),
-                                  const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Color(0xFF00897B)),
+                                  const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Color(0xFF76530B)),
                                 ],
                               ),
                             ),
@@ -775,7 +775,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                         Row(
                                           children: [
                                             Expanded(
-                                              child: Text(s, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF17324A), fontSize: 14)),
+                                              child: Text(s, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF102B4E), fontSize: 14)),
                                             ),
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -878,7 +878,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                               ),
                                             );
                                           }),
-                                          DataCell(Text(pct(progressFor(s)), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF00796B)))),
+                                          DataCell(Text(pct(progressFor(s)), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFD8B75A)))),
                                         ],
                                       ),
                                     ).toList(),
@@ -913,7 +913,7 @@ class _DonutPainter extends CustomPainter {
     if (total == 0) { paint.color = const Color(0xFFE2EAED); canvas.drawCircle(center, radius, paint); }
     else { var start = -1.5708; for (var i = 0; i < values.length; i++) { final sweep = values[i] / total * 6.283185307; paint.color = colors[i]; canvas.drawArc(rect, start, sweep, false, paint); start += sweep; } }
     final inner = Paint()..color = Colors.white..style = PaintingStyle.fill; canvas.drawCircle(center, radius - 14, inner);
-    final tp = TextPainter(text: TextSpan(text: '$total\nรายการ', style: const TextStyle(fontSize: 15, height: 1.15, fontWeight: FontWeight.w900, color: Color(0xFF17324A))), textAlign: TextAlign.center, textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: TextSpan(text: '$total\nรายการ', style: const TextStyle(fontSize: 15, height: 1.15, fontWeight: FontWeight.w900, color: Color(0xFF102B4E))), textAlign: TextAlign.center, textDirection: TextDirection.ltr)..layout();
     tp.paint(canvas, Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
   }
   @override bool shouldRepaint(covariant _DonutPainter oldDelegate) => oldDelegate.values != values;

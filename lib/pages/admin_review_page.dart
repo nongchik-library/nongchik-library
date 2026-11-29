@@ -20,10 +20,13 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
     'tourist_attractions': 'แหล่งท่องเที่ยวในตำบล',
     'traditional_foods': 'อาหาร/ขนมโบราณในชุมชน',
     'village_book_corners': 'มุมหนังสือหมู่บ้าน',
+    'public_library_items': 'ห้องสมุดประชาชนอำเภอหนองจิก',
+    'awareness_media_items': 'สารสร้างการรับรู้',
   };
 
   List<Map<String, dynamic>> items = [];
   bool loading = true;
+  String loadIssues = '';
 
   @override
   void initState() {
@@ -37,6 +40,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
     }
 
     final result = <Map<String, dynamic>>[];
+    final issues = <String>[];
 
     for (final entry in tables.entries) {
       try {
@@ -53,8 +57,8 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
             '_type': entry.value,
           });
         }
-      } catch (_) {
-        // ถ้าตารางใดยังไม่มี จะข้ามไปและตรวจตารางอื่นต่อ
+      } catch (e) {
+        issues.add('${entry.value}: $e');
       }
     }
 
@@ -62,15 +66,23 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
 
     setState(() {
       items = result;
+      loadIssues = issues.join('\n');
       loading = false;
     });
   }
 
   Future<void> act(Map<String, dynamic> row, bool approve) async {
     try {
+      final table = row['_table'].toString();
+      final isSpecialContent = table == 'public_library_items' ||
+          table == 'awareness_media_items';
       final payload = <String, dynamic>{
-        'status': approve ? 'approved' : 'rejected',
+        'status': approve ? 'approved' : (isSpecialContent ? 'pending' : 'rejected'),
       };
+      if (isSpecialContent) {
+        // ตารางใหม่กำหนดสถานะได้เฉพาะ pending/approved และต้องเปิดเผยเมื่ออนุมัติ
+        payload['is_public'] = approve;
+      }
 
       if (!approve) {
         final reason = await showDialog<String>(
@@ -83,7 +95,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
       }
 
       await client
-          .from(row['_table'].toString())
+          .from(table)
           .update(payload)
           .eq('id', row['id']);
 
@@ -115,7 +127,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF00897B), Color(0xFF26A69A), Color(0xFF42A5F5)],
+              colors: [Color(0xFF2E7D32), Color(0xFF43A047), Color(0xFF81C784)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
@@ -141,14 +153,17 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFF0FAF8), Color(0xFFEAF4FF), Color(0xFFF8F5FF)],
+            colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
         ),
         child: loading
             ? const Center(child: CircularProgressIndicator())
-            : items.isEmpty
+            : Column(children: [
+                if (loadIssues.isNotEmpty)
+                  Container(width: double.infinity, margin: const EdgeInsets.fromLTRB(16, 12, 16, 0), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(12)), child: Text('บางหมวดหมู่โหลดไม่สำเร็จ\n$loadIssues', style: const TextStyle(color: Color(0xFF8D4B00), fontSize: 12))),
+                Expanded(child: items.isEmpty
                 ? Center(
                     child: Container(
                       margin: const EdgeInsets.all(24),
@@ -163,7 +178,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                         border: Border.all(color: Color(0xFFB2DFDB)),
                         boxShadow: [
                           BoxShadow(
-                            color: Color(0xFF00897B).withValues(alpha: .10),
+                            color: Color(0xFF388E3C).withValues(alpha: .10),
                             blurRadius: 24,
                             offset: Offset(0, 10),
                           ),
@@ -172,7 +187,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                       child: const Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_rounded, size: 72, color: Color(0xFF00897B)),
+                          Icon(Icons.verified_rounded, size: 72, color: Color(0xFF388E3C)),
                           SizedBox(height: 14),
                           Text(
                             'ไม่มีข้อมูลที่รอตรวจสอบ',
@@ -204,7 +219,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                           border: Border.all(color: const Color(0xFFB2DFDB)),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF00897B).withValues(alpha: .08),
+                              color: const Color(0xFF388E3C).withValues(alpha: .08),
                               blurRadius: 18,
                               offset: const Offset(0, 7),
                             ),
@@ -224,7 +239,7 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                row['name']?.toString() ?? '-',
+                                (row['title'] ?? row['name'])?.toString() ?? '-',
                                 style: const TextStyle(
                                   fontSize: 19,
                                   fontWeight: FontWeight.bold,
@@ -245,19 +260,22 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                               const SizedBox(height: 12),
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      onPressed: () => act(row, false),
-                                      icon: const Icon(Icons.close),
-                                      label: const Text('ไม่อนุมัติ'),
+                                  if (row['_table'] != 'public_library_items' &&
+                                      row['_table'] != 'awareness_media_items') ...[
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () => act(row, false),
+                                        icon: const Icon(Icons.close),
+                                        label: const Text('ไม่อนุมัติ'),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
+                                    const SizedBox(width: 10),
+                                  ],
                                   Expanded(
                                     child: FilledButton.icon(
                                       onPressed: () => act(row, true),
                                       icon: const Icon(Icons.check),
-                                      label: const Text('อนุมัติ'),
+                                      label: const Text('อนุมัติและเผยแพร่'),
                                     ),
                                   ),
                                 ],
@@ -268,7 +286,8 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                       );
                     },
                   ),
-                ),
+                )),
+              ]),
       ),
     );
   }

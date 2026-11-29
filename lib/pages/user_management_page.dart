@@ -442,7 +442,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF3949AB), Color(0xFF5C6BC0), Color(0xFF9FA8DA)],
+              colors: [Color(0xFF455A64), Color(0xFF607D8B), Color(0xFF90A4AE)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
@@ -463,13 +463,14 @@ class _UserManagementPageState extends State<UserManagementPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: addTeacher,
+        backgroundColor: const Color(0xFF607D8B), foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add),
         label: const Text('เพิ่มคุณครู'),
       ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFF3F6FF), Color(0xFFEFF8FF), Color(0xFFF8F5FF)],
+            colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -535,7 +536,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                             const Icon(Icons.groups_outlined), const SizedBox(width: 8),
                             Text('ผู้ใช้งาน ${list.length} คน', style: const TextStyle(fontWeight: FontWeight.bold)),
                             const Spacer(),
-                            const Text('แก้ไขสิทธิ์ได้เฉพาะ Admin', style: TextStyle(color: Colors.grey)),
+                            const Text('แก้ไขสิทธิ์ได้เฉพาะ Admin', style: TextStyle(color: Color(0xFF526779), fontWeight: FontWeight.w600)),
                           ]),
                         ]),
                       ),

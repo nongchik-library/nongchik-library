@@ -50,6 +50,8 @@ class _DataFormPageState extends State<DataFormPage> {
   late final TextEditingController lineId;
   late final TextEditingController facebook;
   late final TextEditingController tiktok;
+  final List<TextEditingController> youtubeTitles = [];
+  final List<TextEditingController> youtubeUrls = [];
   late final TextEditingController extra;
   late final TextEditingController buildingUse;
   late final TextEditingController permissionCase;
@@ -139,6 +141,16 @@ class _DataFormPageState extends State<DataFormPage> {
     lineId = TextEditingController(text: r?['contact_line']?.toString() ?? '');
     facebook = TextEditingController(text: r?['contact_facebook']?.toString() ?? '');
     tiktok = TextEditingController(text: r?['contact_tiktok']?.toString() ?? '');
+    final savedYoutube = r?['youtube_links'];
+    if (savedYoutube is List && savedYoutube.isNotEmpty) {
+      for (final item in savedYoutube) {
+        if (item is Map) {
+          youtubeTitles.add(TextEditingController(text: item['title']?.toString() ?? ''));
+          youtubeUrls.add(TextEditingController(text: item['url']?.toString() ?? ''));
+        }
+      }
+    }
+    if (youtubeTitles.isEmpty) _addYoutubeLink();
     extra = TextEditingController(text: r?['extra_info']?.toString() ?? '');
     buildingUse = TextEditingController(text: r?['building_use']?.toString() ?? '');
     permissionCase = TextEditingController(text: r?['permission_case']?.toString() ?? '');
@@ -167,6 +179,11 @@ class _DataFormPageState extends State<DataFormPage> {
     certificateDriveIds = _stringList(r?['certificate_drive_ids']);
     personPhotoDriveId = r?['person_photo_drive_id']?.toString() ?? '';
     _loadProfile();
+  }
+
+  void _addYoutubeLink() {
+    youtubeTitles.add(TextEditingController());
+    youtubeUrls.add(TextEditingController());
   }
 
   List<String> _stringList(dynamic value) {
@@ -200,38 +217,24 @@ class _DataFormPageState extends State<DataFormPage> {
 
   @override
   void dispose() {
-    for (final c in [name, firstName, lastName, gender, birthDate, educationLevel, currentOccupation, responsibleTeacher, learningProcess, description, backgroundHistory, resourceHistory, awards, subdistrict, address, contact, position, phone, lineId, facebook, tiktok, extra, buildingUse, permissionCase, independence, weekdayHours, weekendHours, openingDays, learnerCapacity, parkingCapacity, internet, waterSupply, electricity, toilet, notebook, desktop, tv, tablet, projector, tables, chairs, latitude, longitude]) {
+    for (final c in [name, firstName, lastName, gender, birthDate, educationLevel, currentOccupation, responsibleTeacher, learningProcess, description, backgroundHistory, resourceHistory, awards, subdistrict, address, contact, position, phone, lineId, facebook, tiktok, extra, buildingUse, permissionCase, independence, weekdayHours, weekendHours, openingDays, learnerCapacity, parkingCapacity, internet, waterSupply, electricity, toilet, notebook, desktop, tv, tablet, projector, tables, chairs, latitude, longitude, ...youtubeTitles, ...youtubeUrls]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  List<Color> get _gradientColors {
-    switch (widget.type) {
-      case DataType.learningResource:
-        return const [Color(0xFF00796B), Color(0xFF26A69A), Color(0xFF80CBC4)];
-      case DataType.localWisdom:
-        return const [Color(0xFF2E7D32), Color(0xFF66BB6A), Color(0xFFA5D6A7)];
-      case DataType.localScholar:
-        return const [Color(0xFF6A1B9A), Color(0xFFAB47BC), Color(0xFFE1BEE7)];
-      case DataType.communityBookHouse:
-        return const [Color(0xFF1565C0), Color(0xFF42A5F5), Color(0xFFBBDEFB)];
-      case DataType.subdistrictLearningCenter:
-        return const [Color(0xFF3949AB), Color(0xFF5C6BC0), Color(0xFFC5CAE9)];
-      case DataType.touristAttraction:
-        return const [Color(0xFFE65100), Color(0xFFFF8A65), Color(0xFFFFCC80)];
-      case DataType.traditionalFood:
-        return const [Color(0xFFF57C00), Color(0xFFFFB300), Color(0xFFFFE082)];
-      case DataType.villageBookCorner:
-        return const [Color(0xFF00838F), Color(0xFF26C6DA), Color(0xFFB2EBF2)];
-    }
-  }
+  Color get _accent => widget.type.accentColor;
+  Color get _accentText => Color.lerp(_accent, Colors.black, .24)!;
 
-  Color get _accent => _gradientColors.first;
+  List<Color> get _gradientColors => [
+    Color.lerp(_accent, Colors.black, .34)!,
+    _accent,
+    Color.lerp(_accent, Colors.white, .30)!,
+  ];
 
   BoxDecoration get _pageDecoration => BoxDecoration(
     gradient: LinearGradient(
-      colors: [_gradientColors[2].withOpacity(.18), const Color(0xFFF8FBFC), _gradientColors[1].withOpacity(.07)],
+      colors: [Color(0xFF073747), Color(0xFF0A4052), Color(0xFF062F43)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -239,25 +242,28 @@ class _DataFormPageState extends State<DataFormPage> {
 
   InputDecoration decoration(String label, IconData icon) => InputDecoration(
     labelText: label,
+    labelStyle: TextStyle(color: _accentText, fontWeight: FontWeight.w800, fontSize: 14),
+    floatingLabelStyle: TextStyle(color: _accentText, fontWeight: FontWeight.w900, fontSize: 13),
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    hintStyle: TextStyle(color: _accentText.withOpacity(.62), fontSize: 14),
     prefixIcon: Icon(icon, color: _accent),
     filled: true,
     fillColor: Colors.white.withOpacity(.96),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _accent.withOpacity(.14))),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _accent.withOpacity(.17))),
+    contentPadding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _accent.withOpacity(.24))),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _accent.withOpacity(.32))),
     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _accent, width: 2)),
     errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Colors.redAccent)),
     focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Colors.redAccent, width: 2)),
   );
 
   Widget card(String title, IconData icon, Widget child) {
-    final scheme = Theme.of(context).colorScheme;
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       elevation: 0,
-      color: Colors.white.withOpacity(.88),
+      color: Colors.white,
       shadowColor: _accent.withOpacity(.10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: _accent.withOpacity(.10))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: _accent.withOpacity(.30), width: 1)),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -274,7 +280,7 @@ class _DataFormPageState extends State<DataFormPage> {
               child: Icon(icon, color: Colors.white, size: 24),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: scheme.onSurface))),
+            Expanded(child: Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _accentText))),
           ]),
           const SizedBox(height: 16),
           child,
@@ -646,6 +652,8 @@ class _DataFormPageState extends State<DataFormPage> {
         'photo_drive_ids': photoDriveIds.where((e) => e.trim().isNotEmpty).toList(),
         'certificate_drive_ids': certificateDriveIds.where((e) => e.trim().isNotEmpty).toList(),
         'subdistrict': selectedSub, 'address': address.text.trim(), 'contact': contact.text.trim(), 'position': position.text.trim(), 'contact_phone': phone.text.trim(), 'contact_line': lineId.text.trim(), 'contact_facebook': facebook.text.trim(), 'contact_tiktok': tiktok.text.trim(),
+        'youtube_links': List.generate(youtubeTitles.length, (i) => {'title': youtubeTitles[i].text.trim(), 'url': youtubeUrls[i].text.trim()})
+            .where((e) => (e['title'] as String).isNotEmpty && (e['url'] as String).isNotEmpty).toList(),
         'extra_info': extra.text.trim(),
         'building_use': buildingUse.text.trim(),
         'permission_case': permissionCase.text.trim(),
@@ -683,6 +691,19 @@ class _DataFormPageState extends State<DataFormPage> {
     } finally { if (mounted) setState(() => saving = false); }
   }
 
+  Widget _youtubeLinksEditor() => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _accent.withOpacity(.28))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [const Icon(Icons.play_circle_fill, color: Color(0xFFE62117)), const SizedBox(width: 8), const Expanded(child: Text('YouTube (เพิ่มได้หลายลิงก์)', style: TextStyle(fontWeight: FontWeight.w800))), TextButton.icon(onPressed: () => setState(_addYoutubeLink), icon: const Icon(Icons.add), label: const Text('เพิ่มลิงก์'))]),
+      ...List.generate(youtubeTitles.length, (i) => Padding(padding: const EdgeInsets.only(top: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Column(children: [TextFormField(controller: youtubeTitles[i], decoration: InputDecoration(labelText: 'ชื่อเรื่องวิดีโอ ${i + 1}', border: const OutlineInputBorder(), isDense: true)), const SizedBox(height: 8), TextFormField(controller: youtubeUrls[i], keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'ลิงก์ YouTube', hintText: 'https://www.youtube.com/watch?v=...', border: OutlineInputBorder(), isDense: true))])),
+        IconButton(tooltip: 'ลบลิงก์นี้', onPressed: youtubeTitles.length == 1 ? null : () => setState(() { youtubeTitles.removeAt(i).dispose(); youtubeUrls.removeAt(i).dispose(); }), icon: const Icon(Icons.delete_outline, color: Colors.red)),
+      ]))),
+      const SizedBox(height: 5), Text('กรอกชื่อเรื่องและ URL ให้ครบทั้งสองช่อง ระบบจึงจะบันทึกลิงก์นั้น', style: TextStyle(fontSize: 11, color: _accentText.withOpacity(.78))),
+    ]),
+  );
+
   int? _nullableInt(String value) {
     final text = value.trim();
     if (text.isEmpty) return null;
@@ -700,7 +721,24 @@ class _DataFormPageState extends State<DataFormPage> {
         ? subdistrict.text
         : null;
 
-    return Scaffold(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        // ใช้สีประจำหมวดหมู่กับตัวอักษรทั้งหมดที่อยู่บนการ์ดพื้นขาว
+        // โดยใช้เฉดสีเข้มเพื่อให้อ่านชัดเจนและมี contrast เพียงพอ
+        textTheme: Theme.of(context).textTheme.apply(
+          bodyColor: _accentText,
+          displayColor: _accentText,
+        ),
+        iconTheme: IconThemeData(color: _accent),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: _accentText,
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        colorScheme: Theme.of(context).colorScheme.copyWith(primary: _accent),
+      ),
+      child: Scaffold(
       appBar: AppBar(
         elevation: 0,
         foregroundColor: Colors.white,
@@ -759,7 +797,7 @@ class _DataFormPageState extends State<DataFormPage> {
                       decoration: decoration('ชื่อ${widget.type.displayTitle} *', Icons.title),
                       validator: (v) => v == null || v.trim().isEmpty ? 'กรุณาระบุชื่อ' : null,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     Row(
                       children: [
                         Expanded(
@@ -777,13 +815,13 @@ class _DataFormPageState extends State<DataFormPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: description,
                       maxLines: 4,
                       decoration: decoration('รายละเอียด', Icons.description_outlined),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     if (loadingProfile) const LinearProgressIndicator(minHeight: 3),
                     if (!loadingProfile) ...[
                       const SizedBox(height: 8),
@@ -808,46 +846,48 @@ class _DataFormPageState extends State<DataFormPage> {
                           validator: (_) => subdistrict.text.trim().isEmpty ? (widget.type == DataType.subdistrictLearningCenter ? 'กรุณาเลือก ศกร.ระดับตำบล' : 'กรุณาเลือกตำบล') : null,
                         ),
                     ],
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: address,
                       maxLines: 2,
                       decoration: decoration('ที่อยู่ / สถานที่', Icons.place_outlined),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: contact,
                       decoration: decoration('ผู้รับผิดชอบ', Icons.person_outline),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     if (widget.type == DataType.subdistrictLearningCenter) ...[
                       TextFormField(
                         controller: position,
                         decoration: decoration('ตำแหน่ง', Icons.badge_outlined),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: phone,
                         keyboardType: TextInputType.phone,
                         decoration: decoration('เบอร์โทรศัพท์', Icons.phone_outlined),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                     ],
                     TextFormField(
                       controller: lineId,
                       decoration: decoration('ID Line', Icons.chat_bubble_outline),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: facebook,
                       decoration: decoration('Facebook', Icons.facebook),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: tiktok,
                       decoration: decoration('TikTok', Icons.music_note_outlined),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
+                    _youtubeLinksEditor(),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: extra,
                       maxLines: 4,
@@ -874,34 +914,34 @@ class _DataFormPageState extends State<DataFormPage> {
                         ],
                         onChanged: (v) => setState(() => gender.text = v ?? ''),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: birthDate,
                         decoration: decoration('วัน เดือน ปี เกิด', Icons.cake_outlined).copyWith(
                           hintText: 'เช่น 15/08/2525',
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: educationLevel,
                         decoration: decoration('จบการศึกษาระดับ', Icons.school_outlined),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: currentOccupation,
                         decoration: decoration('อาชีพปัจจุบัน', Icons.work_outline),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: responsibleTeacher,
                         decoration: decoration('ครูผู้รับผิดชอบ', Icons.person_pin_outlined),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: position,
                         decoration: decoration('ตำแหน่ง', Icons.badge_outlined),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(
                         controller: phone,
                         keyboardType: TextInputType.phone,
@@ -918,9 +958,9 @@ class _DataFormPageState extends State<DataFormPage> {
                   Column(
                     children: [
                       TextFormField(controller: buildingUse, maxLines: 2, decoration: decoration('ลักษณะการใช้อาคาร', Icons.business_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: permissionCase, maxLines: 2, decoration: decoration('กรณีได้รับอนุญาต', Icons.fact_check_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: independence, maxLines: 2, decoration: decoration('ความเป็นเอกเทศ', Icons.domain_outlined)),
                     ],
                   ),
@@ -931,13 +971,13 @@ class _DataFormPageState extends State<DataFormPage> {
                   Column(
                     children: [
                       TextFormField(controller: weekdayHours, decoration: decoration('วันจันทร์-ศุกร์', Icons.work_history_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: weekendHours, decoration: decoration('วันเสาร์-อาทิตย์', Icons.weekend_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: openingDays, decoration: decoration('วันเปิดทำการ', Icons.calendar_month_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: learnerCapacity, keyboardType: TextInputType.number, decoration: decoration('ความจุรองรับผู้เข้าเรียนรู้ (คน)', Icons.groups_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: parkingCapacity, keyboardType: TextInputType.number, decoration: decoration('ที่จอดรถรองรับได้ (คัน)', Icons.local_parking_outlined)),
                     ],
                   ),
@@ -948,11 +988,11 @@ class _DataFormPageState extends State<DataFormPage> {
                   Column(
                     children: [
                       TextFormField(controller: internet, decoration: decoration('อินเตอร์เน็ต', Icons.wifi_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: waterSupply, decoration: decoration('น้ำประปา', Icons.water_drop_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: electricity, decoration: decoration('ไฟฟ้า', Icons.bolt_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: toilet, decoration: decoration('สุขา', Icons.wc_outlined)),
                     ],
                   ),
@@ -963,17 +1003,17 @@ class _DataFormPageState extends State<DataFormPage> {
                   Column(
                     children: [
                       TextFormField(controller: notebook, keyboardType: TextInputType.number, decoration: decoration('Notebook', Icons.laptop_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: desktop, keyboardType: TextInputType.number, decoration: decoration('Desktop', Icons.desktop_windows_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: tv, keyboardType: TextInputType.number, decoration: decoration('TV', Icons.tv_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: tablet, keyboardType: TextInputType.number, decoration: decoration('Tablet', Icons.tablet_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: projector, keyboardType: TextInputType.number, decoration: decoration('Projector', Icons.videocam_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: tables, keyboardType: TextInputType.number, decoration: decoration('โต๊ะ', Icons.table_restaurant_outlined)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       TextFormField(controller: chairs, keyboardType: TextInputType.number, decoration: decoration('เก้าอี้', Icons.chair_outlined)),
                     ],
                   ),
@@ -986,16 +1026,17 @@ class _DataFormPageState extends State<DataFormPage> {
                 Column(
                   children: [
                     TextFormField(controller: backgroundHistory, maxLines: 5, decoration: decoration('ประวัติความเป็นมา', Icons.history_edu)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(controller: resourceHistory, maxLines: 5, decoration: decoration(_resourceHistoryLabel, Icons.menu_book_outlined)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(controller: learningProcess, maxLines: 5, decoration: decoration('กระบวนการเรียนรู้', Icons.auto_stories_outlined)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(controller: awards, maxLines: 5, decoration: decoration('รางวัลที่ได้รับ', Icons.emoji_events_outlined)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(foregroundColor: _accentText, side: BorderSide(color: _accent, width: 1.4), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
                         onPressed: pickCertificates,
                         icon: const Icon(Icons.upload_file),
                         label: const Text('อัปโหลดเกียรติบัตร / หลักฐานรางวัล'),
@@ -1044,6 +1085,7 @@ class _DataFormPageState extends State<DataFormPage> {
                         title: const Text('มีรูปบุคคลที่บันทึกไว้แล้ว'),
                       ),
                     OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: _accentText, side: BorderSide(color: _accent, width: 1.4), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
                       onPressed: pickPersonImage,
                       icon: const Icon(Icons.add_a_photo_outlined),
                       label: Text(personPhotoDriveId.isNotEmpty ? 'เปลี่ยนรูปบุคคล' : 'เลือกรูปบุคคล'),
@@ -1070,6 +1112,7 @@ class _DataFormPageState extends State<DataFormPage> {
                           ),
                         )),
                     OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: _accentText, side: BorderSide(color: _accent, width: 1.4), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
                       onPressed: pickImages,
                       icon: const Icon(Icons.add_photo_alternate),
                       label: const Text('เลือกรูปภาพ'),
@@ -1088,13 +1131,13 @@ class _DataFormPageState extends State<DataFormPage> {
                       keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
                       decoration: decoration('Latitude', Icons.north),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: longitude,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
                       decoration: decoration('Longitude', Icons.east),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -1107,6 +1150,7 @@ class _DataFormPageState extends State<DataFormPage> {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(foregroundColor: _accentText, side: BorderSide(color: _accent, width: 1.4), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
                         onPressed: chooseFromMap,
                         icon: const Icon(Icons.map_outlined),
                         label: const Text('เลือกจากแผนที่'),
@@ -1156,6 +1200,7 @@ class _DataFormPageState extends State<DataFormPage> {
         ),
       ),
     ),
+      ),
     );
   }
 
