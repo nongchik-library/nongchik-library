@@ -44,7 +44,7 @@ class NongChikLibraryApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'งานการศึกษาตลอดชีวิต | ห้องสมุดประชาชนอำเภอหนองจิก',
+      title: 'Nongchik Learn Hub | คลังความรู้และแหล่งเรียนรู้อำเภอหนองจิก',
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'NotoSansThai',
