@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/public_export_service.dart';
@@ -8,6 +9,59 @@ import 'map_page.dart';
 
 const _publicSupabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: '');
 const _publicSupabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://ddldegnsupfeqfzbjjcr.supabase.co');
+
+
+/// เปิดหน้าสาธารณะจากลิงก์ที่แชร์ โดยไม่ต้องผ่านหน้าเข้าสู่ระบบ
+class PublicShareLandingPage extends StatelessWidget {
+  const PublicShareLandingPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final query = Uri.base.queryParameters;
+    final table = query['share_table'] ?? '';
+    final recordId = query['share_record'];
+    final category = query['share_category'];
+    final matches = _PublicPortalPageState.items.where((e) => e.$1 == table).toList();
+    if (matches.isEmpty) {
+      return const PublicPortalPage();
+    }
+    final item = matches.first;
+    if (table == 'awareness_media_items') {
+      return AwarenessPublicPage(
+        initialCategory: category,
+        initialRecordId: recordId,
+      );
+    }
+    return PublicRecordsPage(
+      table: table,
+      title: item.$2,
+      accent: item.$4,
+      icon: item.$3,
+      initialCategory: category,
+      initialRecordId: recordId,
+    );
+  }
+}
+
+String _publicShareUrl({required String table, String? category, String? recordId}) {
+  final base = Uri.base;
+  return base.replace(
+    queryParameters: {
+      'share_table': table,
+      if (category != null && category.isNotEmpty) 'share_category': category,
+      if (recordId != null && recordId.isNotEmpty) 'share_record': recordId,
+    },
+  ).toString();
+}
+
+Future<void> _copyPublicShareLink(BuildContext context, String url) async {
+  await Clipboard.setData(ClipboardData(text: url));
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('คัดลอกลิงก์สำหรับแชร์แล้ว')),
+    );
+  }
+}
 
 class PublicPortalPage extends StatefulWidget {
   const PublicPortalPage({super.key});
@@ -404,7 +458,9 @@ class _PublicMenuCard extends StatelessWidget {
 /// หน้าสารสร้างการรับรู้สำหรับประชาชน: แสดงเนื้อหา 7 วันล่าสุด
 /// และแยกเนื้อหาเก่าไว้ในคลังย้อนหลัง โดยไม่ลบข้อมูลจากฐานข้อมูล
 class AwarenessPublicPage extends StatefulWidget {
-  const AwarenessPublicPage({super.key});
+  final String? initialCategory;
+  final String? initialRecordId;
+  const AwarenessPublicPage({super.key, this.initialCategory, this.initialRecordId});
   @override
   State<AwarenessPublicPage> createState() => _AwarenessPublicPageState();
 }
@@ -416,11 +472,16 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
   List<Map<String, dynamic>> _items = [];
   String _selectedCategory = 'ทั้งหมด';
   bool _showArchive = false;
+  bool _openedSharedRecord = false;
 
   static const Color _accent = Color(0xFFE0B84F);
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _selectedCategory = widget.initialCategory ?? 'ทั้งหมด';
+    _load();
+  }
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -430,14 +491,37 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
       final parsed = <Map<String, dynamic>>[];
       for (final row in result) {
         final raw = row['data'];
-        if (raw is Map) parsed.add(Map<String, dynamic>.from(raw));
+        if (raw is Map) {
+          parsed.add({...Map<String, dynamic>.from(raw), 'id': row['id']});
+        }
       }
       if (!mounted) return;
       setState(() { _items = parsed; _loading = false; });
+      _openSharedAwarenessRecord();
     } catch (e) {
       if (!mounted) return;
       setState(() { _error = e.toString(); _loading = false; });
     }
+  }
+
+  void _openSharedAwarenessRecord() {
+    final id = widget.initialRecordId;
+    if (_openedSharedRecord || id == null || id.isEmpty || !mounted) return;
+    final matches = _items.where((e) => e['id']?.toString() == id);
+    if (matches.isEmpty) return;
+    _openedSharedRecord = true;
+    final row = matches.first;
+    final title = row['title']?.toString().trim().isNotEmpty == true
+        ? row['title'].toString() : 'สารสร้างการรับรู้';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showDialog<void>(
+        context: context,
+        builder: (_) => _PublicRecordDialog(
+          title: title, menuTitle: 'สารสร้างการรับรู้', row: row,
+          accent: _accent, shareTable: 'awareness_media_items',
+        ),
+      );
+    });
   }
 
   DateTime _dateOf(Map<String, dynamic> item) {
@@ -475,7 +559,17 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
         title: const Text('สารสร้างการรับรู้', style: TextStyle(fontWeight: FontWeight.w900)),
         foregroundColor: Colors.white, elevation: 0,
         flexibleSpace: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [_accent, Color(0xFF6554C9)]))),
-        actions: [IconButton(onPressed: _load, tooltip: 'รีเฟรช', icon: const Icon(Icons.refresh_rounded))],
+        actions: [
+          IconButton(
+            onPressed: () => _copyPublicShareLink(
+              context,
+              _publicShareUrl(table: 'awareness_media_items', category: _selectedCategory == 'ทั้งหมด' ? null : _selectedCategory),
+            ),
+            tooltip: 'แชร์หมวดหมู่นี้',
+            icon: const Icon(Icons.share_rounded),
+          ),
+          IconButton(onPressed: _load, tooltip: 'รีเฟรช', icon: const Icon(Icons.refresh_rounded)),
+        ],
       ),
       body: _loading ? const Center(child: CircularProgressIndicator()) : _error != null
         ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('ไม่สามารถโหลดสารสร้างการรับรู้ได้\n$_error', textAlign: TextAlign.center)))
@@ -541,8 +635,34 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
             final desc = item['description']?.toString() ?? '';
             final date = _dateOf(item);
             final photos = item['photo_drive_ids'] is List ? (item['photo_drive_ids'] as List).length : 0;
+            final photoId = item['photo_drive_ids'] is List && (item['photo_drive_ids'] as List).isNotEmpty
+                ? (item['photo_drive_ids'] as List).first.toString().trim()
+                : null;
             final docs = item['document_drive_ids'] is List ? (item['document_drive_ids'] as List).length : 0;
-            return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: _accent.withOpacity(.18))), child: InkWell(borderRadius: BorderRadius.circular(17), onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: item, accent: _accent)), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: _accent.withOpacity(.18))), child: InkWell(borderRadius: BorderRadius.circular(17), onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: item, accent: _accent, shareTable: 'awareness_media_items')), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (photoId != null && photoId.isNotEmpty) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 190,
+                    height: 132,
+                    color: const Color(0xFFF1F3F6),
+                    alignment: Alignment.center,
+                    child: Image.network(
+                      '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(photoId)}&thumb=1&size=480',
+                      width: 190,
+                      height: 132,
+                      fit: BoxFit.cover,
+                      headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
+                      errorBuilder: (_, __, ___) => const SizedBox(
+                        width: 190, height: 132,
+                        child: Center(child: Icon(Icons.image_not_supported_outlined, color: Colors.blueGrey, size: 30)),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: _accent.withOpacity(.10), borderRadius: BorderRadius.circular(20)), child: Text(item['category']?.toString().isNotEmpty == true ? item['category'].toString() : 'ข่าวประชาสัมพันธ์', style: const TextStyle(color: _accent, fontSize: 11, fontWeight: FontWeight.w800))), const Spacer(), Text(_dateLabel(date), style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 11))]),
               const SizedBox(height: 9), Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF29374A))),
               if (desc.isNotEmpty) ...[const SizedBox(height: 6), Text(desc, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(height: 1.45, color: Colors.blueGrey.shade700, fontSize: 13))],
@@ -778,7 +898,7 @@ class _AwarenessDashboardFeedState extends State<_AwarenessDashboardFeed> {
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
-                        onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: row, accent: _accent)),
+                        onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: row, accent: _accent, shareTable: 'awareness_media_items')),
                         child: SizedBox(
                           height: 104,
                           child: Padding(
@@ -858,7 +978,9 @@ class PublicRecordsPage extends StatefulWidget {
   final String title;
   final Color accent;
   final IconData icon;
-  const PublicRecordsPage({super.key, required this.table, required this.title, required this.accent, required this.icon});
+  final String? initialCategory;
+  final String? initialRecordId;
+  const PublicRecordsPage({super.key, required this.table, required this.title, required this.accent, required this.icon, this.initialCategory, this.initialRecordId});
   @override
   State<PublicRecordsPage> createState() => _PublicRecordsPageState();
 }
@@ -869,9 +991,15 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
   bool loading = true;
   String? error;
   List<Map<String, dynamic>> rows = [];
+  String? selectedCategory;
+  bool openedSharedRecord = false;
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() {
+    super.initState();
+    selectedCategory = widget.initialCategory;
+    load();
+  }
   @override
   void dispose() { search.dispose(); super.dispose(); }
 
@@ -880,11 +1008,42 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
       // Public views expose only records explicitly published by Admin.
       final data = await client.from('public_${widget.table}').select('id,data');
       if (!mounted) return;
-      setState(() { rows = List<Map<String, dynamic>>.from(data).map((r) => Map<String, dynamic>.from(r['data'] as Map)).toList(); loading = false; });
+      setState(() {
+        rows = List<Map<String, dynamic>>.from(data).map((r) => {
+          ...Map<String, dynamic>.from(r['data'] as Map),
+          'id': r['id'],
+        }).toList();
+        loading = false;
+      });
+      _openSharedRecord();
     } catch (e) {
       if (!mounted) return;
       setState(() { error = e.toString(); loading = false; });
     }
+  }
+
+  List<String> get categories {
+    final values = rows.map((e) => e['category']?.toString().trim() ?? '')
+        .where((e) => e.isNotEmpty).toSet().toList()..sort();
+    return values;
+  }
+
+  void _openSharedRecord() {
+    final id = widget.initialRecordId;
+    if (openedSharedRecord || id == null || id.isEmpty || !mounted) return;
+    final matches = rows.where((e) => e['id']?.toString() == id);
+    if (matches.isEmpty) return;
+    openedSharedRecord = true;
+    final row = matches.first;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showDialog<void>(
+        context: context,
+        builder: (_) => _PublicRecordDialog(
+          title: titleOf(row), menuTitle: widget.title, row: row,
+          accent: widget.accent, shareTable: widget.table,
+        ),
+      );
+    });
   }
 
   String titleOf(Map<String, dynamic> row) {
@@ -898,7 +1057,10 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
   @override
   Widget build(BuildContext context) {
     final query = search.text.trim().toLowerCase();
-    final filtered = rows.where((row) => query.isEmpty || row.values.any((v) => v?.toString().toLowerCase().contains(query) ?? false)).toList();
+    final filtered = rows.where((row) =>
+      (selectedCategory == null || selectedCategory!.isEmpty || (row['category']?.toString() ?? '') == selectedCategory) &&
+      (query.isEmpty || row.values.any((v) => v?.toString().toLowerCase().contains(query) ?? false))
+    ).toList();
     Widget content;
     if (loading) { content = const Center(child: CircularProgressIndicator()); }
     else if (error != null) { content = Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('ไม่สามารถโหลดข้อมูลได้\n$error', textAlign: TextAlign.center))); }
@@ -907,11 +1069,19 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
       content = ListView.separated(padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), itemCount: filtered.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (context, index) {
         final row = filtered[index];
         final subtitle = [row['subdistrict'], row['address'], row['venue'], row['activity_date']].where((v) => v != null && v.toString().isNotEmpty).join(' • ');
-        return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: widget.accent.withOpacity(.20))), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9), leading: Container(width: 46, height: 46, decoration: BoxDecoration(color: widget.accent.withOpacity(.11), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.article_outlined, color: widget.accent)), title: Text(titleOf(row), style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: subtitle.isEmpty ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis)), trailing: Icon(Icons.chevron_right, color: widget.accent), onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: titleOf(row), menuTitle: widget.title, row: row, accent: widget.accent))));
+        return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: widget.accent.withOpacity(.20))), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9), leading: Container(width: 46, height: 46, decoration: BoxDecoration(color: widget.accent.withOpacity(.11), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.article_outlined, color: widget.accent)), title: Text(titleOf(row), style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: subtitle.isEmpty ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis)), trailing: Icon(Icons.chevron_right, color: widget.accent), onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: titleOf(row), menuTitle: widget.title, row: row, accent: widget.accent, shareTable: widget.table))));
       });
     }
-    return Scaffold(backgroundColor: const Color(0xFF073747), appBar: AppBar(elevation: 0, foregroundColor: Colors.white, title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)), flexibleSpace: Container(decoration: BoxDecoration(gradient: LinearGradient(colors: [widget.accent, Color.lerp(widget.accent, const Color(0xFF172B70), .30)!], begin: Alignment.centerLeft, end: Alignment.centerRight))), leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.pop(context)), actions: [IconButton(onPressed: load, icon: const Icon(Icons.refresh_rounded), tooltip: 'รีเฟรช')]), body: Column(children: [
+    return Scaffold(backgroundColor: const Color(0xFF073747), appBar: AppBar(elevation: 0, foregroundColor: Colors.white, title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)), flexibleSpace: Container(decoration: BoxDecoration(gradient: LinearGradient(colors: [widget.accent, Color.lerp(widget.accent, const Color(0xFF172B70), .30)!], begin: Alignment.centerLeft, end: Alignment.centerRight))), leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.pop(context)), actions: [
+      IconButton(onPressed: () => _copyPublicShareLink(context, _publicShareUrl(table: widget.table, category: selectedCategory)), icon: const Icon(Icons.share_rounded), tooltip: 'แชร์หมวดหมู่นี้'),
+      IconButton(onPressed: load, icon: const Icon(Icons.refresh_rounded), tooltip: 'รีเฟรช'),
+    ]), body: Column(children: [
       Container(margin: const EdgeInsets.fromLTRB(16, 16, 16, 12), padding: const EdgeInsets.all(16), decoration: BoxDecoration(gradient: LinearGradient(colors: [widget.accent.withOpacity(.12), Colors.white], begin: Alignment.centerLeft, end: Alignment.centerRight), borderRadius: BorderRadius.circular(18), border: Border.all(color: widget.accent.withOpacity(.20))), child: Row(children: [Container(width: 46, height: 46, decoration: BoxDecoration(color: widget.accent.withOpacity(.14), borderRadius: BorderRadius.circular(14)), child: Icon(widget.icon, color: widget.accent, size: 26)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.title, style: TextStyle(color: widget.accent, fontWeight: FontWeight.w900, fontSize: 16)), Text('คลังข้อมูลที่เผยแพร่สำหรับประชาชน', style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 12))]))])),
+      if (categories.isNotEmpty)
+        SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: const Text('ทั้งหมด'), selected: selectedCategory == null, onSelected: (_) => setState(() => selectedCategory = null))),
+          ...categories.map((category) => Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(category), selected: selectedCategory == category, onSelected: (_) => setState(() => selectedCategory = category)))), 
+        ])),
       Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: TextField(controller: search, onChanged: (_) => setState(() {}), decoration: InputDecoration(prefixIcon: Icon(Icons.search, color: widget.accent), hintText: 'ค้นหาข้อมูล', filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(vertical: 15), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: widget.accent.withOpacity(.22))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: widget.accent, width: 1.6))))),
       Expanded(child: content),
     ]));
@@ -923,7 +1093,8 @@ class _PublicRecordDialog extends StatefulWidget {
   final String menuTitle;
   final Map<String, dynamic> row;
   final Color accent;
-  const _PublicRecordDialog({required this.title, required this.menuTitle, required this.row, required this.accent});
+  final String shareTable;
+  const _PublicRecordDialog({required this.title, required this.menuTitle, required this.row, required this.accent, required this.shareTable});
 
   @override
   State<_PublicRecordDialog> createState() => _PublicRecordDialogState();
@@ -1143,6 +1314,15 @@ class _PublicRecordDialogState extends State<_PublicRecordDialog> {
         ],
       ))),
       actions: [
+        TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: widget.accent),
+          onPressed: () => _copyPublicShareLink(
+            context,
+            _publicShareUrl(table: widget.shareTable, recordId: widget.row['id']?.toString()),
+          ),
+          icon: const Icon(Icons.share_rounded),
+          label: const Text('แชร์ลิงก์'),
+        ),
         if (exporting) const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
         TextButton.icon(style: TextButton.styleFrom(foregroundColor: widget.accent), onPressed: exporting ? null : () => _export('pdf'), icon: const Icon(Icons.picture_as_pdf), label: const Text('PDF')),
         TextButton.icon(style: TextButton.styleFrom(foregroundColor: widget.accent), onPressed: exporting ? null : () => _export('word'), icon: const Icon(Icons.description), label: const Text('Word')),
