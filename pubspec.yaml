@@ -11,6 +11,7 @@ dependencies:
   file_picker: ^8.1.2
   image_picker: ^1.1.2
   intl: ^0.19.0
+  shared_preferences: ^2.3.2
   geolocator: ^13.0.4
   url_launcher: ^6.3.2
   pdf: ^3.11.3
@@ -25,15 +26,47 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/fonts/NotoSansThai-Regular.ttf
-    - assets/fonts/NotoSansThai-Bold.ttf
+    - assets/fonts/Kanit-Regular.ttf
+    - assets/fonts/Kanit-Medium.ttf
+    - assets/fonts/Kanit-SemiBold.ttf
+    - assets/fonts/Kanit-Bold.ttf
+    - assets/fonts/Prompt-Regular.ttf
+    - assets/fonts/Prompt-Medium.ttf
+    - assets/fonts/Prompt-SemiBold.ttf
+    - assets/fonts/Prompt-Bold.ttf
+    - assets/fonts/Sarabun-Regular.ttf
+    - assets/fonts/Sarabun-Medium.ttf
+    - assets/fonts/Sarabun-SemiBold.ttf
+    - assets/fonts/Sarabun-Bold.ttf
     - assets/fonts/DejaVuSans.ttf
     - assets/fonts/DejaVuSans-Bold.ttf
     - assets/logo_skr.jpg
     - assets/nongchik_learn_hub_background.jpg
   fonts:
-    - family: NotoSansThai
+    - family: Kanit
       fonts:
-        - asset: assets/fonts/NotoSansThai-Regular.ttf
-        - asset: assets/fonts/NotoSansThai-Bold.ttf
+        - asset: assets/fonts/Kanit-Regular.ttf
+        - asset: assets/fonts/Kanit-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Kanit-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Kanit-Bold.ttf
+          weight: 700
+    - family: Prompt
+      fonts:
+        - asset: assets/fonts/Prompt-Regular.ttf
+        - asset: assets/fonts/Prompt-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Prompt-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Prompt-Bold.ttf
+          weight: 700
+    - family: Sarabun
+      fonts:
+        - asset: assets/fonts/Sarabun-Regular.ttf
+        - asset: assets/fonts/Sarabun-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Sarabun-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Sarabun-Bold.ttf
           weight: 700

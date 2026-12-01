@@ -12,6 +12,10 @@ import 'login_page.dart';
 import 'map_page.dart';
 import 'user_management_page.dart';
 import 'satisfaction_admin_page.dart';
+import 'market_library_page.dart';
+import 'visitor_analytics_page.dart';
+import 'ebook_admin_page.dart';
+import 'ebook_library_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -121,6 +125,9 @@ class _HomePageState extends State<HomePage> {
             _menuTile(icon: Icons.restaurant_rounded, title: 'อาหาร/ขนมโบราณในชุมชน', subtitle: 'อาหาร ขนม และเรื่องราวชุมชน', color: Colors.orange, onTap: () => _open(DataType.traditionalFood)),
             _menuTile(icon: Icons.local_library_rounded, title: 'มุมหนังสือหมู่บ้าน', subtitle: 'ข้อมูลมุมหนังสือและกิจกรรมส่งเสริมการอ่าน', color: Colors.deepPurple, onTap: () => _open(DataType.villageBookCorner)),
             _menuTile(icon: Icons.local_library_rounded, title: 'ห้องสมุดประชาชนอำเภอหนองจิก', subtitle: 'กิจกรรม บริการ และเอกสารห้องสมุด', color: const Color(0xFF168B9A), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SpecialContentPage(library: true)))),
+            _menuTile(icon: Icons.menu_book_rounded, title: 'ชั้นหนังสือ E-book', subtitle: 'เลือกอ่านหนังสือออนไลน์และดาวน์โหลด PDF', color: const Color(0xFF168B9A), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EbookLibraryPage()))),
+            _menuTile(icon: Icons.auto_stories_rounded, title: 'จัดการห้องสมุด E-book', subtitle: 'เพิ่มหนังสือ อนุมัติ และดูสถิติรายเล่ม', color: const Color(0xFFB68B2D), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EbookAdminPage()))),
+            _menuTile(icon: Icons.storefront_rounded, title: 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด', subtitle: 'ข้อมูลตลาด ผู้รับผิดชอบ และช่องทางติดต่อ', color: const Color(0xFFB7791F), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketLibraryPage()))),
             _menuTile(icon: Icons.campaign_rounded, title: 'สารสร้างการรับรู้', subtitle: 'ข่าวประชาสัมพันธ์ โปสเตอร์ และสื่อความรู้', color: const Color(0xFF9B55D4), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SpecialContentPage(library: false)))),
             _menuTile(icon: Icons.handyman_rounded, title: 'โครงการพัฒนาอาชีพชุมชน', subtitle: 'หลักสูตร กิจกรรม และผู้เข้าร่วมโครงการ', color: const Color(0xFFB68B2D), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunityCareerProjectsPage()))),
             _menuTile(icon: Icons.assessment_rounded, title: 'รายงานผลกิจกรรม', subtitle: 'รายงานกิจกรรมที่เชื่อมโยงกับเมนูหลักทั้ง 8 เมนู', color: const Color(0xFF6A1B9A), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityReportsPage()))),
@@ -131,6 +138,7 @@ class _HomePageState extends State<HomePage> {
               _menuTile(icon: Icons.manage_accounts_rounded, title: 'จัดการผู้ใช้งานและสิทธิ์', subtitle: 'Admin / Teacher / ตำบลที่รับผิดชอบ', color: Colors.blueGrey, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementPage()))),
               _menuTile(icon: Icons.verified_user_rounded, title: 'ศูนย์ตรวจสอบข้อมูล', subtitle: 'อนุมัติ / ไม่อนุมัติข้อมูล', color: Colors.green.shade700, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminReviewPage()))),
               _menuTile(icon: Icons.poll_rounded, title: 'รายงานความพึงพอใจ', subtitle: 'สรุปผลแยกแหล่งเรียนรู้และนวัตกรรม', color: const Color(0xFFB68B2D), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SatisfactionAdminPage()))),
+              _menuTile(icon: Icons.analytics_rounded, title: 'สถิติการเข้าชมเว็บไซต์', subtitle: 'จำนวนครั้งและผู้เข้าชมไม่ซ้ำรายหัวข้อ', color: const Color(0xFF087F8C), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorAnalyticsPage()))),
             ],
           ])),
           const Divider(height: 1, color: Color(0xFFD8B75A)),

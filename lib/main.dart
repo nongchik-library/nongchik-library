@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'pages/login_page.dart';
 import 'pages/home_page.dart';
 import 'pages/welcome_page.dart';
 
@@ -17,6 +16,12 @@ const supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Keep decoded images bounded on phones/tablets to reduce memory pressure
+  // while scrolling through image-heavy library pages.
+  final imageCache = PaintingBinding.instance.imageCache;
+  imageCache.maximumSize = 120;
+  imageCache.maximumSizeBytes = 64 << 20;
 
   final cleanUrl = supabaseUrl.trim();
   final cleanKey = supabasePublishableKey.trim();
@@ -47,7 +52,16 @@ class NongChikLibraryApp extends StatelessWidget {
       title: 'Nongchik Learn Hub | คลังความรู้และแหล่งเรียนรู้อำเภอหนองจิก',
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: 'NotoSansThai',
+        fontFamily: 'Prompt',
+        textTheme: ThemeData.light().textTheme.copyWith(
+          displayLarge: ThemeData.light().textTheme.displayLarge?.copyWith(fontFamily: 'Kanit'),
+          displayMedium: ThemeData.light().textTheme.displayMedium?.copyWith(fontFamily: 'Kanit'),
+          displaySmall: ThemeData.light().textTheme.displaySmall?.copyWith(fontFamily: 'Kanit'),
+          headlineLarge: ThemeData.light().textTheme.headlineLarge?.copyWith(fontFamily: 'Kanit'),
+          headlineMedium: ThemeData.light().textTheme.headlineMedium?.copyWith(fontFamily: 'Kanit'),
+          headlineSmall: ThemeData.light().textTheme.headlineSmall?.copyWith(fontFamily: 'Kanit'),
+          titleLarge: ThemeData.light().textTheme.titleLarge?.copyWith(fontFamily: 'Kanit'),
+        ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFB68B2D),
           brightness: Brightness.light,
@@ -58,18 +72,18 @@ class NongChikLibraryApp extends StatelessWidget {
         listTileTheme: const ListTileThemeData(iconColor: Color(0xFFD8B75A)),
         tabBarTheme: const TabBarThemeData(labelColor: Color(0xFFFFE7A3), unselectedLabelColor: Color(0xFFB9CBE2), indicatorColor: Color(0xFFD8B75A)),
         visualDensity: VisualDensity.adaptivePlatformDensity,
-        splashFactory: InkSparkle.splashFactory,
+        splashFactory: InkRipple.splashFactory,
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF082653),
           foregroundColor: Colors.white,
           elevation: 0,
-          scrolledUnderElevation: 2,
+          scrolledUnderElevation: 1,
           centerTitle: false,
-          titleTextStyle: TextStyle(fontFamily: 'NotoSansThai', fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
+          titleTextStyle: TextStyle(fontFamily: 'Prompt', fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
         ),
         cardTheme: CardThemeData(
-          elevation: 7,
-          shadowColor: Color(0x6689CFFF),
+          elevation: 2,
+          shadowColor: Color(0x22304760),
           surfaceTintColor: Color(0xFFEAF3FF),
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
@@ -103,8 +117,8 @@ class NongChikLibraryApp extends StatelessWidget {
             backgroundColor: const Color(0xFFB68B2D),
             foregroundColor: Colors.white,
             minimumSize: const Size.fromHeight(48),
-            elevation: 3,
-            shadowColor: Color(0x66D8B75A),
+            elevation: 1,
+            shadowColor: Color(0x33D8B75A),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
             ),
@@ -136,7 +150,7 @@ class NongChikLibraryApp extends StatelessWidget {
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
           backgroundColor: Color(0xFFB68B2D),
           foregroundColor: Colors.white,
-          elevation: 8,
+          elevation: 3,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
         ),
         dialogTheme: DialogThemeData(

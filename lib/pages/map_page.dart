@@ -40,6 +40,7 @@ class _MapPageState extends State<MapPage> {
     'มุมหนังสือหมู่บ้าน',
     'โครงการพัฒนาอาชีพชุมชน',
     'ห้องสมุดประชาชนอำเภอหนองจิก',
+    'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด',
   ];
 
   final categoryType = const <String, DataType>{
@@ -206,6 +207,59 @@ class _MapPageState extends State<MapPage> {
         debugPrint('โหลดข้อมูลห้องสมุดประชาชนไม่สำเร็จ: $e');
       }
 
+      // ห้องสมุดเคลื่อนที่สำหรับชาวตลาด: อ่านจาก Public View เท่านั้น
+      // View นี้คืนค่า id และ data โดย data มีพิกัดและรายละเอียดของตลาด
+      try {
+        final marketRows = await client
+            .from('public_mobile_market_libraries')
+            .select('id, data');
+        for (final viewRow in List<Map<String, dynamic>>.from(marketRows)) {
+          final payload = viewRow['data'];
+          final raw = payload is Map
+              ? Map<String, dynamic>.from(payload)
+              : <String, dynamic>{};
+          raw['id'] = viewRow['id'];
+          final lat = _firstNumber([raw['latitude'], raw['lat']]);
+          final lng = _firstNumber([raw['longitude'], raw['lng'], raw['lon']]);
+          if (!_validCoordinates(lat, lng)) continue;
+
+          final marketName = (raw['market_name'] ?? raw['name'] ?? 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด')
+              .toString().trim();
+          final addressParts = [
+            raw['house_no'], raw['village_no'], raw['subdistrict'],
+            raw['district'], raw['province'],
+          ].map((v) => v?.toString().trim() ?? '')
+           .where((v) => v.isNotEmpty).toList();
+          final address = addressParts.join(' ');
+          final responsible = [
+            raw['responsible_first_name'], raw['responsible_last_name'],
+          ].map((v) => v?.toString().trim() ?? '')
+           .where((v) => v.isNotEmpty).join(' ');
+          points.add(MapPoint(
+            id: raw['id']?.toString() ?? '',
+            name: marketName.isEmpty ? 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด' : marketName,
+            subdistrict: (raw['subdistrict'] ?? '').toString(),
+            description: [
+              if (address.isNotEmpty) 'ที่ตั้ง: $address',
+              if (responsible.isNotEmpty) 'ผู้รับผิดชอบ: $responsible',
+              if ((raw['responsible_position'] ?? '').toString().trim().isNotEmpty)
+                'ตำแหน่ง: ${raw['responsible_position']}',
+              if ((raw['owner_phone'] ?? '').toString().trim().isNotEmpty)
+                'โทรศัพท์: ${raw['owner_phone']}',
+            ].join('\\n'),
+            latitude: lat!,
+            longitude: lng!,
+            category: 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด',
+            type: null,
+            row: raw,
+            isMarketLibrary: true,
+          ));
+        }
+      } catch (e) {
+        // ถ้า view ยังไม่มีหรืออ่านไม่ได้ ให้หมวดอื่นยังแสดงบนแผนที่ตามปกติ
+        debugPrint('โหลดข้อมูลห้องสมุดเคลื่อนที่สำหรับชาวตลาดไม่สำเร็จ: $e');
+      }
+
       if (!mounted) return;
       setState(() {
         allPoints = points;
@@ -321,6 +375,51 @@ class _MapPageState extends State<MapPage> {
       );
       return;
     }
+    if (p.isMarketLibrary) {
+      final row = p.row;
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Row(children: [
+            const Icon(Icons.storefront_rounded, color: Color(0xFFB7791F)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(p.name)),
+          ]),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('ห้องสมุดเคลื่อนที่สำหรับชาวตลาด',
+                    style: TextStyle(color: Color(0xFFB7791F), fontWeight: FontWeight.bold)),
+                if (p.subdistrict.isNotEmpty) Text('ตำบล ${p.subdistrict}'),
+                const SizedBox(height: 8),
+                Text(p.description.isEmpty ? 'ไม่มีรายละเอียดเพิ่มเติม' : p.description),
+                const SizedBox(height: 10),
+                Text('พิกัด GPS: ${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}'),
+                if ((row['owner_line_id'] ?? '').toString().trim().isNotEmpty)
+                  Text('LINE: ${row['owner_line_id']}'),
+                if ((row['owner_facebook'] ?? '').toString().trim().isNotEmpty)
+                  Text('Facebook: ${row['owner_facebook']}'),
+                if ((row['owner_tiktok'] ?? '').toString().trim().isNotEmpty)
+                  Text('TikTok: ${row['owner_tiktok']}'),
+                if ((row['youtube_url'] ?? '').toString().trim().isNotEmpty)
+                  Text('YouTube: ${row['youtube_url']}'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ปิด')),
+            FilledButton.icon(
+              onPressed: () => _openDirections(p),
+              icon: const Icon(Icons.directions),
+              label: const Text('นำทางไปยังตลาด'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     if (p.type == null) {
       showDialog<void>(
         context: context,
@@ -371,6 +470,7 @@ class _MapPageState extends State<MapPage> {
       case 'มุมหนังสือหมู่บ้าน': return const Color(0xFF7952B5);
       case 'โครงการพัฒนาอาชีพชุมชน': return const Color(0xFF008F87);
       case 'ห้องสมุดประชาชนอำเภอหนองจิก': return const Color(0xFF168B9A);
+      case 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด': return const Color(0xFFB7791F);
       default: return Colors.orange;
     }
   }
@@ -591,7 +691,7 @@ class _MapPageState extends State<MapPage> {
               final color = _categoryColor(category);
               return FilterChip(
                 selected: selected,
-                avatar: Icon(type?.icon ?? (category == 'ห้องสมุดประชาชนอำเภอหนองจิก' ? Icons.local_library_rounded : Icons.place), size: 18, color: selected ? Colors.white : color),
+                avatar: Icon(type?.icon ?? (category == 'ห้องสมุดประชาชนอำเภอหนองจิก' ? Icons.local_library_rounded : (category == 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด' ? Icons.storefront_rounded : Icons.place)), size: 18, color: selected ? Colors.white : color),
                 label: Text('$category ($count)'),
                 selectedColor: color,
                 checkmarkColor: Colors.white,
@@ -665,6 +765,7 @@ class MapPoint {
   final DataType? type;
   final Map<String, dynamic> row;
   final bool isPublicLibrary;
+  final bool isMarketLibrary;
 
   const MapPoint({
     required this.id,
@@ -677,5 +778,6 @@ class MapPoint {
     required this.type,
     required this.row,
     this.isPublicLibrary = false,
+    this.isMarketLibrary = false,
   });
 }

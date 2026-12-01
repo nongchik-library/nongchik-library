@@ -268,7 +268,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           const SizedBox(height: 12),
           Wrap(spacing: 7, runSpacing: 7, children: photos.take(4).map((id) {
             return ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.network(
-              drive.imageUrl(id, thumbnail: true), headers: drive.imageHeaders, width: 74, height: 64, fit: BoxFit.cover,
+              drive.imageUrl(id, thumbnail: true), headers: drive.imageHeaders, width: 74, height: 64, cacheWidth: 148, cacheHeight: 128, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(width: 74, height: 64, color: Colors.black12, child: const Icon(Icons.broken_image)),
             ));
           }).toList()),
@@ -337,8 +337,8 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
     try {
       final safeTitle = (row['title'] ?? 'รายงานกิจกรรม').toString().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       if (format == 'pdf') {
-        final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansThai-Regular.ttf'));
-        final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansThai-Bold.ttf'));
+        final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Sarabun-Regular.ttf'));
+        final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Sarabun-Bold.ttf'));
         final latinRegular = pw.Font.ttf(await rootBundle.load('assets/fonts/DejaVuSans.ttf'));
         final latinBold = pw.Font.ttf(await rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf'));
         final photos = await _loadReportPhotos(photoIds);
@@ -400,11 +400,11 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           imageRows.add('<tr style="page-break-inside:avoid;">${cells.join()}</tr>');
         }
         final gallery = '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">${imageRows.join()}</table>';
-        final docHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm}body{font-family:Tahoma,sans-serif;color:#263238;font-size:11pt}h1{background:#087F78;color:white;text-align:center;padding:18px;font-size:18pt}h2{color:#087F78;border-bottom:2px solid #087F78;padding-bottom:6px;page-break-after:avoid}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #D5E1E1;padding:8px;text-align:left;vertical-align:top;overflow-wrap:break-word}th{width:32%;color:#087F78}tr{page-break-inside:avoid}img{max-width:100%;height:180px;object-fit:contain}</style></head><body><h1>รายงานผลกิจกรรม</h1><h2>${_xml(safeTitle)}</h2><table>$rows</table>${photos.isEmpty ? '' : '<h2>ภาพประกอบกิจกรรม (${photos.length} ภาพ)</h2>$gallery'}</body></html>';
+        final docHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm}body{font-family:"Sarabun","Prompt",Tahoma,sans-serif;color:#263238;font-size:11pt}h1{background:#087F78;color:white;text-align:center;padding:18px;font-size:18pt}h2{color:#087F78;border-bottom:2px solid #087F78;padding-bottom:6px;page-break-after:avoid}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #D5E1E1;padding:8px;text-align:left;vertical-align:top;overflow-wrap:break-word}th{width:32%;color:#087F78}tr{page-break-inside:avoid}img{max-width:100%;height:180px;object-fit:contain}</style></head><body><h1>รายงานผลกิจกรรม</h1><h2>${_xml(safeTitle)}</h2><table>$rows</table>${photos.isEmpty ? '' : '<h2>ภาพประกอบกิจกรรม (${photos.length} ภาพ)</h2>$gallery'}</body></html>';
         _download(Uint8List.fromList([0xEF,0xBB,0xBF,...utf8.encode(docHtml)]), '$safeTitle.doc', 'application/msword;charset=utf-8');
       } else {
         final rows = fields.map((f) => '<Row><Cell><Data ss:Type="String">${_xml(f[0])}</Data></Cell><Cell><Data ss:Type="String">${_xml(f[1])}</Data></Cell></Row>').join();
-        final book = '<?xml version="1.0" encoding="UTF-8"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="title"><Font ss:FontName="Tahoma" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="head"><Font ss:FontName="Tahoma" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/></Style><Style ss:ID="cell"><Font ss:FontName="Tahoma" ss:Size="11"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/><Alignment ss:Vertical="Top" ss:WrapText="1"/></Style></Styles><Worksheet ss:Name="รายงานกิจกรรม"><Table><Column ss:Width="190"/><Column ss:Width="420"/><Row><Cell ss:MergeAcross="1" ss:StyleID="title"><Data ss:Type="String">รายงานผลกิจกรรม - ${_xml(safeTitle)}</Data></Cell></Row><Row><Cell ss:StyleID="head"><Data ss:Type="String">รายการ</Data></Cell><Cell ss:StyleID="head"><Data ss:Type="String">รายละเอียด</Data></Cell></Row>$rows</Table></Worksheet></Workbook>';
+        final book = '<?xml version="1.0" encoding="UTF-8"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="title"><Font ss:FontName="Sarabun" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style><Style ss:ID="head"><Font ss:FontName="Sarabun" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/></Style><Style ss:ID="cell"><Font ss:FontName="Sarabun" ss:Size="11"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/><Alignment ss:Vertical="Top" ss:WrapText="1"/></Style></Styles><Worksheet ss:Name="รายงานกิจกรรม"><Table><Column ss:Width="190"/><Column ss:Width="420"/><Row><Cell ss:MergeAcross="1" ss:StyleID="title"><Data ss:Type="String">รายงานผลกิจกรรม - ${_xml(safeTitle)}</Data></Cell></Row><Row><Cell ss:StyleID="head"><Data ss:Type="String">รายการ</Data></Cell><Cell ss:StyleID="head"><Data ss:Type="String">รายละเอียด</Data></Cell></Row>$rows</Table></Worksheet></Workbook>';
         _download(Uint8List.fromList([0xEF,0xBB,0xBF,...utf8.encode(book)]), '$safeTitle.xls', 'application/vnd.ms-excel;charset=utf-8');
       }
     } catch (e) {
@@ -486,6 +486,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
                           child: Image.network(
                             drive.imageUrl(id, thumbnail: false),
                             headers: drive.imageHeaders,
+                            cacheWidth: 1200,
                             fit: BoxFit.contain,
                             loadingBuilder: (context, child, progress) => progress == null ? child : const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
                             errorBuilder: (_, __, ___) => Container(height: 120, color: Colors.black12, alignment: Alignment.center, child: const Text('ไม่สามารถโหลดรูปภาพนี้ได้')),
@@ -686,7 +687,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
   @override
   Widget build(BuildContext context) => Theme(
     data: Theme.of(context).copyWith(
-      textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Tahoma'),
+      textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Prompt'),
       inputDecorationTheme: const InputDecorationTheme(isDense: false),
     ),
     child: Dialog(

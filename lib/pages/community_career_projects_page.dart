@@ -190,6 +190,8 @@ class _CommunityCareerProjectsPageState extends State<CommunityCareerProjectsPag
                         headers: _driveImageHeaders(),
                         width: 70,
                         height: 62,
+                        cacheWidth: 140,
+                        cacheHeight: 124,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const SizedBox(
                           width: 70,
@@ -838,8 +840,8 @@ class _CareerProjectDetailPageState extends State<_CareerProjectDetailPage> {
   }
 
   Future<Uint8List> makePdf() async {
-    final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansThai-Regular.ttf'));
-    final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansThai-Bold.ttf'));
+    final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Sarabun-Regular.ttf'));
+    final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Sarabun-Bold.ttf'));
     final photos = await loadPhotos();
     final doc = pw.Document();
     final teal = PdfColor.fromInt(0xFF087F78);
@@ -938,7 +940,7 @@ class _CareerProjectDetailPageState extends State<_CareerProjectDetailPage> {
     }
     final pictures = photos.isEmpty ? '<p class="empty">ไม่มีภาพกิจกรรม</p>' : '<table class="photos">${photoRows.join()}</table>';
     final doc = '''<!DOCTYPE html><html><head><meta charset="utf-8"><title>${xml(title)}</title><style>
-@page{size:A4 portrait;margin:16mm 16mm 18mm}body{font-family:"TH Sarabun New","Leelawadee UI",Tahoma,sans-serif;font-size:16pt;line-height:1.35;color:#263238;margin:0;mso-pagination:widow-orphan}h1{text-align:center;color:#087f78;font-size:22pt;margin:0 0 4pt}.subtitle{text-align:center;font-size:18pt;font-weight:bold;margin:0 0 14pt;color:#294b46}.section{background:#087f78;color:white;padding:6pt 9pt;font-size:16pt;font-weight:bold;margin:12pt 0 6pt;page-break-after:avoid}.details{width:100%;border-collapse:collapse;table-layout:fixed}.details th{width:30%;text-align:left;color:#087f78;background:#e8f5f3;font-weight:bold}.details th,.details td{border:1px solid #cbd9d7;padding:6pt 8pt;vertical-align:top;word-wrap:break-word}.details tr{page-break-inside:avoid}.details tr.odd td{background:#fbfdfd}.photos{width:100%;border-collapse:collapse;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt}.photos tr{page-break-inside:avoid;mso-row-margin-left:0}.photos td{width:50%;vertical-align:middle;text-align:center;padding:5pt;height:160pt}.photo-cell{text-align:center;border:1px solid #d8e2e0;background:#fff;page-break-inside:avoid;width:50%;height:160pt;mso-height-rule:exactly}.photo-cell img{display:block;width:240px;height:145px;margin:0 auto;border:0}.caption{color:#607d78;font-size:11pt;padding:3pt}.empty{color:#777}.report-footer{margin-top:14pt;padding-top:5pt;border-top:1px solid #cbd9d7;color:#607d78;font-size:11pt;text-align:center}
+@page{size:A4 portrait;margin:16mm 16mm 18mm}body{font-family:"Sarabun","TH Sarabun New","Leelawadee UI",Tahoma,sans-serif;font-size:16pt;line-height:1.35;color:#263238;margin:0;mso-pagination:widow-orphan}h1{text-align:center;color:#087f78;font-size:22pt;margin:0 0 4pt}.subtitle{text-align:center;font-size:18pt;font-weight:bold;margin:0 0 14pt;color:#294b46}.section{background:#087f78;color:white;padding:6pt 9pt;font-size:16pt;font-weight:bold;margin:12pt 0 6pt;page-break-after:avoid}.details{width:100%;border-collapse:collapse;table-layout:fixed}.details th{width:30%;text-align:left;color:#087f78;background:#e8f5f3;font-weight:bold}.details th,.details td{border:1px solid #cbd9d7;padding:6pt 8pt;vertical-align:top;word-wrap:break-word}.details tr{page-break-inside:avoid}.details tr.odd td{background:#fbfdfd}.photos{width:100%;border-collapse:collapse;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt}.photos tr{page-break-inside:avoid;mso-row-margin-left:0}.photos td{width:50%;vertical-align:middle;text-align:center;padding:5pt;height:160pt}.photo-cell{text-align:center;border:1px solid #d8e2e0;background:#fff;page-break-inside:avoid;width:50%;height:160pt;mso-height-rule:exactly}.photo-cell img{display:block;width:240px;height:145px;margin:0 auto;border:0}.caption{color:#607d78;font-size:11pt;padding:3pt}.empty{color:#777}.report-footer{margin-top:14pt;padding-top:5pt;border-top:1px solid #cbd9d7;color:#607d78;font-size:11pt;text-align:center}
 </style></head><body><h1>รายงานโครงการพัฒนาอาชีพชุมชน</h1><p class="subtitle">${xml(title)}</p><div class="section">ข้อมูลโครงการ</div><table class="details">${detailRows}</table><div class="section">ภาพประกอบกิจกรรม (${photos.length} ภาพ)</div>${pictures}<div class="report-footer">ศูนย์ส่งเสริมการเรียนรู้ระดับอำเภอหนองจิก • รายงานโครงการพัฒนาอาชีพชุมชน</div></body></html>''';
     download(Uint8List.fromList([0xEF,0xBB,0xBF,...utf8.encode(doc)]), 'รายงานโครงการพัฒนาอาชีพชุมชน.doc', 'application/msword');
   });
@@ -952,13 +954,13 @@ class _CareerProjectDetailPageState extends State<_CareerProjectDetailPage> {
       return '<Row ss:AutoFitHeight="1"><Cell ss:StyleID="${entry.key.isEven ? 'Data' : 'Alt'}"><Data ss:Type="String">${xml(f.key)}</Data></Cell><Cell ss:StyleID="${numeric ? 'Number' : (entry.key.isEven ? 'Data' : 'Alt')}"><Data ss:Type="${numeric ? 'Number' : 'String'}">$data</Data></Cell></Row>';
     }).join();
     final book = '''<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles>
-<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="11"/></Style>
-<Style ss:ID="Title"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Tahoma" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/></Style>
-<Style ss:ID="SubTitle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Tahoma" ss:Size="12" ss:Bold="1" ss:Color="#087F78"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/></Style>
-<Style ss:ID="Header"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#15978E" ss:Pattern="Solid"/></Style>
-<Style ss:ID="Data"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="11"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
-<Style ss:ID="Alt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="11"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/></Style>
-<Style ss:ID="Number"><Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="11"/><Interior ss:Color="#F2FAF9" ss:Pattern="Solid"/><NumberFormat ss:Format="0"/></Style>
+<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="11"/></Style>
+<Style ss:ID="Title"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Sarabun" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/></Style>
+<Style ss:ID="SubTitle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:FontName="Sarabun" ss:Size="12" ss:Bold="1" ss:Color="#087F78"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/></Style>
+<Style ss:ID="Header"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#15978E" ss:Pattern="Solid"/></Style>
+<Style ss:ID="Data"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="11"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
+<Style ss:ID="Alt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="11"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/></Style>
+<Style ss:ID="Number"><Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="11"/><Interior ss:Color="#F2FAF9" ss:Pattern="Solid"/><NumberFormat ss:Format="0"/></Style>
 </Styles><Worksheet ss:Name="ข้อมูลโครงการ"><Table><Column ss:Width="190"/><Column ss:Width="390"/><Row ss:Height="34"><Cell ss:MergeAcross="1" ss:StyleID="Title"><Data ss:Type="String">รายงานโครงการพัฒนาอาชีพชุมชน</Data></Cell></Row><Row ss:Height="28"><Cell ss:MergeAcross="1" ss:StyleID="SubTitle"><Data ss:Type="String">${xml(title)}</Data></Cell></Row><Row ss:Height="8"/><Row ss:Height="26"><Cell ss:StyleID="Header"><Data ss:Type="String">รายการ</Data></Cell><Cell ss:StyleID="Header"><Data ss:Type="String">รายละเอียด</Data></Cell></Row>$excelRows</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Portrait"/><PageMargins x:Bottom="0.5" x:Left="0.3" x:Right="0.3" x:Top="0.5"/></PageSetup><Print><ValidPrinterInfo/><FitWidth>1</FitWidth><FitHeight>0</FitHeight><PaperSizeIndex>9</PaperSizeIndex></Print><FreezePanes/><FrozenNoSplit/><SplitHorizontal>4</SplitHorizontal><TopRowBottomPane>4</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>''';
     download(Uint8List.fromList([0xEF,0xBB,0xBF,...utf8.encode(book)]), 'ข้อมูลโครงการพัฒนาอาชีพชุมชน.xls', 'application/vnd.ms-excel');
   });

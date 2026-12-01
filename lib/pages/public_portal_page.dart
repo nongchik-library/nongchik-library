@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import '../services/public_export_service.dart';
 import 'satisfaction_survey_page.dart';
 import 'map_page.dart';
+import 'ebook_library_page.dart';
+import '../services/visitor_analytics_service.dart';
 
 const _publicSupabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: '');
 const _publicSupabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://ddldegnsupfeqfzbjjcr.supabase.co');
@@ -97,13 +101,14 @@ class _PublicPortalPageState extends State<PublicPortalPage> {
   static const items = <(String, String, IconData, Color)>[
     ('learning_resources', 'แหล่งเรียนรู้', Icons.menu_book_rounded, Color(0xFF16A765)),
     ('local_wisdom', 'ภูมิปัญญาท้องถิ่น', Icons.eco_rounded, Color(0xFF00A6A0)),
-    ('local_scholars', 'ปราชญ์ชาวบ้าน', Icons.person_rounded, Color(0xFF7652C8)),
+    ('local_scholars', 'ประวัติชาวบ้าน', Icons.person_rounded, Color(0xFF7652C8)),
     ('community_book_houses', 'บ้านหนังสือชุมชน', Icons.home_work_rounded, Color(0xFF2789D8)),
     ('subdistrict_learning_centers', 'ศกร.ระดับตำบล', Icons.location_city_rounded, Color(0xFF5365C9)),
     ('tourist_attractions', 'แหล่งท่องเที่ยวในตำบล', Icons.photo_camera_rounded, Color(0xFFE94D83)),
     ('traditional_foods', 'อาหาร/ขนมโบราณในชุมชน', Icons.restaurant_rounded, Color(0xFFE99A27)),
     ('village_book_corners', 'มุมหนังสือหมู่บ้าน', Icons.local_library_rounded, Color(0xFF8752C7)),
     ('public_library_items', 'ห้องสมุดประชาชนอำเภอหนองจิก', Icons.local_library_rounded, Color(0xFF168B9A)),
+    ('mobile_market_libraries', 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด', Icons.storefront_rounded, Color(0xFFB7791F)),
     ('awareness_media_items', 'สารสร้างการรับรู้', Icons.campaign_rounded, Color(0xFF9B55D4)),
     ('community_career_projects', 'โครงการพัฒนาอาชีพชุมชน', Icons.handyman_rounded, Color(0xFF008F87)),
     ('activity_reports', 'รายงานผลกิจกรรม', Icons.assessment_rounded, Color(0xFFB34CC4)),
@@ -198,6 +203,8 @@ class _PublicPortalPageState extends State<PublicPortalPage> {
                 SizedBox(height: 620, child: _YoutubeDashboardFeed()),
               ],
               const SizedBox(height: 18),
+              _publicEbookEntry(context),
+              const SizedBox(height: 18),
               _publicMapEntry(context),
               const SizedBox(height: 18),
               SizedBox(height: desktop ? 390 : 850, child: _menuPanel()),
@@ -219,6 +226,70 @@ class _PublicPortalPageState extends State<PublicPortalPage> {
             ],
           );
         }),
+      ),
+    ),
+  );
+
+  Widget _publicEbookEntry(BuildContext context) => Material(
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const EbookLibraryPage()),
+      ),
+      child: Ink(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF75451F), Color(0xFFB77A32), Color(0xFFE0B34E)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFFFD978), width: 1.3),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFB78332).withOpacity(.22),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(.18),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withOpacity(.32)),
+              ),
+              child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 31),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ห้องสมุด E-book',
+                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'เลือกอ่านหนังสืออิเล็กทรอนิกส์ เรียนรู้ได้ทุกที่ ทุกเวลา',
+                    style: TextStyle(color: Colors.white, fontSize: 11, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 19),
+          ],
+        ),
       ),
     ),
   );
@@ -391,9 +462,15 @@ class _PublicPortalPageState extends State<PublicPortalPage> {
       const SizedBox(height: 4),
       const Text('นายหับดี ยูโซะ', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
       const SizedBox(height: 3),
-      const Text('ตำแหน่ง ครู', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 10),
-      Text('คลังความรู้เพื่อการเรียนรู้ตลอดชีวิตของชุมชน', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.72), fontSize: 11)),
+      const Text('ตำแหน่ง ครู', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 5),
+      const Text('นางสาวลัดดาวัลย์ มีชนะ', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+      const Text('ตำแหน่ง บรรณารักษ์ชำนาญการพิเศษ', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500)),
+      const SizedBox(height: 4),
+      const Text('นางสาวไซเราะ จะปะกิยา', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+      const Text('ตำแหน่ง ผู้อำนวยการชำนาญการพิเศษ', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500)),
+      const SizedBox(height: 8),
+      Text('คลังความรู้เพื่อการเรียนรู้ตลอดชีวิตของชุมชน', textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.72), fontSize: 10)),
     ]),
   );
 
@@ -415,7 +492,7 @@ class _PublicMenuCard extends StatelessWidget {
     elevation: 0,
     child: InkWell(
       borderRadius: BorderRadius.circular(22),
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$1 == 'awareness_media_items' ? const AwarenessPublicPage() : PublicRecordsPage(table: item.$1, title: item.$2, accent: item.$4, icon: item.$3))),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$1 == 'ebooks' ? const EbookLibraryPage() : item.$1 == 'awareness_media_items' ? const AwarenessPublicPage() : PublicRecordsPage(table: item.$1, title: item.$2, accent: item.$4, icon: item.$3))),
       child: Ink(
         padding: EdgeInsets.all(compact ? 6 : 9),
         decoration: BoxDecoration(
@@ -480,6 +557,7 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategory ?? 'ทั้งหมด';
+    VisitorAnalyticsService.recordTopic('awareness_media_items');
     _load();
   }
 
@@ -513,6 +591,7 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
     final row = matches.first;
     final title = row['title']?.toString().trim().isNotEmpty == true
         ? row['title'].toString() : 'สารสร้างการรับรู้';
+    VisitorAnalyticsService.recordItem(topicKey: 'awareness_media_items', itemId: id, itemTitle: title);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showDialog<void>(
         context: context,
@@ -613,6 +692,46 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
     return Container(color: Colors.white, child: ListView(padding: EdgeInsets.zero, children: children));
   }
 
+  void _showAwarenessImage(BuildContext context, String photoId) {
+    final imageUrl = '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(photoId)}';
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.7,
+                maxScale: 5,
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.contain,
+                  headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
+                  errorBuilder: (_, __, ___) => const Padding(
+                    padding: EdgeInsets.all(30),
+                    child: Icon(Icons.broken_image_outlined, color: Colors.white, size: 56),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                tooltip: 'ปิดภาพ',
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _content(List<Map<String, dynamic>> records) {
     final recentCount = _items.where(_isRecent).length;
     final archiveCount = _items.length - recentCount;
@@ -639,25 +758,41 @@ class _AwarenessPublicPageState extends State<AwarenessPublicPage> {
                 ? (item['photo_drive_ids'] as List).first.toString().trim()
                 : null;
             final docs = item['document_drive_ids'] is List ? (item['document_drive_ids'] as List).length : 0;
-            return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: _accent.withOpacity(.18))), child: InkWell(borderRadius: BorderRadius.circular(17), onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: item, accent: _accent, shareTable: 'awareness_media_items')), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: _accent.withOpacity(.18))), child: InkWell(borderRadius: BorderRadius.circular(17), onTap: () { VisitorAnalyticsService.recordItem(topicKey: 'awareness_media_items', itemId: item['id']?.toString() ?? '', itemTitle: title); showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: item, accent: _accent, shareTable: 'awareness_media_items')); }, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (photoId != null && photoId.isNotEmpty) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 190,
-                    height: 132,
-                    color: const Color(0xFFF1F3F6),
-                    alignment: Alignment.center,
-                    child: Image.network(
-                      '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(photoId)}&thumb=1&size=480',
-                      width: 190,
-                      height: 132,
-                      fit: BoxFit.cover,
-                      headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
-                      errorBuilder: (_, __, ___) => const SizedBox(
-                        width: 190, height: 132,
-                        child: Center(child: Icon(Icons.image_not_supported_outlined, color: Colors.blueGrey, size: 30)),
-                      ),
+                  child: InkWell(
+                    onTap: () => _showAwarenessImage(context, photoId),
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        Container(
+                          width: 190,
+                          height: 132,
+                          color: const Color(0xFFF1F3F6),
+                          alignment: Alignment.center,
+                          child: Image.network(
+                            '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(photoId)}&thumb=1&size=480',
+                            width: 190,
+                            height: 132,
+                            cacheWidth: 380,
+                            cacheHeight: 264,
+                            fit: BoxFit.cover,
+                            headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
+                            errorBuilder: (_, __, ___) => const SizedBox(
+                              width: 190, height: 132,
+                              child: Center(child: Icon(Icons.image_not_supported_outlined, color: Colors.blueGrey, size: 30)),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          margin: const EdgeInsets.all(7),
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                          child: const Icon(Icons.zoom_in, color: Colors.white, size: 18),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -689,7 +824,7 @@ class _YoutubeDashboardFeedState extends State<_YoutubeDashboardFeed> {
   List<Map<String, dynamic>> _videos = [];
   static const sources = <(String, String)>[
     ('learning_resources', 'แหล่งเรียนรู้'), ('local_wisdom', 'ภูมิปัญญาท้องถิ่น'),
-    ('local_scholars', 'ปราชญ์ชาวบ้าน'), ('community_book_houses', 'บ้านหนังสือชุมชน'),
+    ('local_scholars', 'ประวัติชาวบ้าน'), ('community_book_houses', 'บ้านหนังสือชุมชน'),
     ('subdistrict_learning_centers', 'ศกร.ระดับตำบล'), ('tourist_attractions', 'แหล่งท่องเที่ยวในตำบล'),
     ('traditional_foods', 'อาหาร/ขนมโบราณในชุมชน'), ('village_book_corners', 'มุมหนังสือหมู่บ้าน'),
     ('community_career_projects', 'โครงการพัฒนาศูนย์ฝึกอาชีพชุมชน'),
@@ -781,7 +916,7 @@ class _YoutubeDashboardFeedState extends State<_YoutubeDashboardFeed> {
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
             leading: ClipRRect(borderRadius: BorderRadius.circular(9), child: SizedBox(width: 120, height: 68, child: Stack(fit: StackFit.expand, children: [
-              Image.network(thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFFFE8E6), child: const Icon(Icons.ondemand_video_rounded, color: Color(0xFFE62117), size: 30))),
+              Image.network(thumb, fit: BoxFit.cover, cacheWidth: 240, cacheHeight: 136, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFFFE8E6), child: const Icon(Icons.ondemand_video_rounded, color: Color(0xFFE62117), size: 30))),
               const Center(child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 29)),
             ]))),
             title: Text(video['title'], maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF26364C))),
@@ -898,7 +1033,7 @@ class _AwarenessDashboardFeedState extends State<_AwarenessDashboardFeed> {
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
-                        onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: row, accent: _accent, shareTable: 'awareness_media_items')),
+                        onTap: () { VisitorAnalyticsService.recordItem(topicKey: 'awareness_media_items', itemId: row['id']?.toString() ?? '', itemTitle: title); showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: title, menuTitle: 'สารสร้างการรับรู้', row: row, accent: _accent, shareTable: 'awareness_media_items')); },
                         child: SizedBox(
                           height: 104,
                           child: Padding(
@@ -917,6 +1052,7 @@ class _AwarenessDashboardFeedState extends State<_AwarenessDashboardFeed> {
                                             child: Image.network(
                                               '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(photoId)}&thumb=1&size=360',
                                               fit: BoxFit.contain,
+                                              cacheWidth: 232, cacheHeight: 176,
                                               headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
                                               errorBuilder: (_, __, ___) => Container(color: const Color(0xFFECE7F5), child: const Center(child: Icon(Icons.image_not_supported_outlined, color: _accent, size: 27))),
                                             ),
@@ -998,6 +1134,8 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
   void initState() {
     super.initState();
     selectedCategory = widget.initialCategory;
+    final topicKey = widget.table;
+    VisitorAnalyticsService.recordTopic(topicKey);
     load();
   }
   @override
@@ -1035,6 +1173,7 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
     if (matches.isEmpty) return;
     openedSharedRecord = true;
     final row = matches.first;
+    VisitorAnalyticsService.recordItem(topicKey: widget.table, itemId: id, itemTitle: titleOf(row));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showDialog<void>(
         context: context,
@@ -1047,7 +1186,7 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
   }
 
   String titleOf(Map<String, dynamic> row) {
-    for (final key in ['name', 'title', 'project_title', 'activity_name', 'course_name']) {
+    for (final key in ['market_name', 'name', 'title', 'project_title', 'activity_name', 'course_name']) {
       final value = row[key]?.toString().trim() ?? '';
       if (value.isNotEmpty) return value;
     }
@@ -1069,7 +1208,7 @@ class _PublicRecordsPageState extends State<PublicRecordsPage> {
       content = ListView.separated(padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), itemCount: filtered.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (context, index) {
         final row = filtered[index];
         final subtitle = [row['subdistrict'], row['address'], row['venue'], row['activity_date']].where((v) => v != null && v.toString().isNotEmpty).join(' • ');
-        return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: widget.accent.withOpacity(.20))), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9), leading: Container(width: 46, height: 46, decoration: BoxDecoration(color: widget.accent.withOpacity(.11), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.article_outlined, color: widget.accent)), title: Text(titleOf(row), style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: subtitle.isEmpty ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis)), trailing: Icon(Icons.chevron_right, color: widget.accent), onTap: () => showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: titleOf(row), menuTitle: widget.title, row: row, accent: widget.accent, shareTable: widget.table))));
+        return Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: widget.accent.withOpacity(.20))), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9), leading: Container(width: 46, height: 46, decoration: BoxDecoration(color: widget.accent.withOpacity(.11), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.article_outlined, color: widget.accent)), title: Text(titleOf(row), style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: subtitle.isEmpty ? null : Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis)), trailing: Icon(Icons.chevron_right, color: widget.accent), onTap: () { VisitorAnalyticsService.recordItem(topicKey: widget.table, itemId: row['id']?.toString() ?? '', itemTitle: titleOf(row)); showDialog<void>(context: context, builder: (_) => _PublicRecordDialog(title: titleOf(row), menuTitle: widget.title, row: row, accent: widget.accent, shareTable: widget.table)); }));
       });
     }
     return Scaffold(backgroundColor: const Color(0xFF073747), appBar: AppBar(elevation: 0, foregroundColor: Colors.white, title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)), flexibleSpace: Container(decoration: BoxDecoration(gradient: LinearGradient(colors: [widget.accent, Color.lerp(widget.accent, const Color(0xFF172B70), .30)!], begin: Alignment.centerLeft, end: Alignment.centerRight))), leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.pop(context)), actions: [
@@ -1104,7 +1243,7 @@ class _PublicRecordDialogState extends State<_PublicRecordDialog> {
   bool exporting = false;
 
   static const _thaiFieldLabels = <String, String>{
-    'name':'ชื่อข้อมูล','title':'ชื่อเรื่อง','project_title':'ชื่อโครงการ','activity_name':'ชื่อกิจกรรม',
+    'name':'ชื่อข้อมูล','market_name':'ชื่อตลาด','house_no':'เลขที่','village_no':'หมู่ที่','responsible_first_name':'ชื่อผู้รับผิดชอบ','responsible_last_name':'นามสกุลผู้รับผิดชอบ','responsible_position':'ตำแหน่งผู้รับผิดชอบ','owner_first_name':'ชื่อเจ้าของตลาด','owner_last_name':'นามสกุลเจ้าของตลาด','owner_phone':'เบอร์โทรติดต่อ','owner_line_id':'ID LINE','owner_facebook':'Facebook','owner_tiktok':'TikTok','youtube_url':'ลิงก์ YouTube','title':'ชื่อเรื่อง','project_title':'ชื่อโครงการ','activity_name':'ชื่อกิจกรรม',
     'description':'รายละเอียด','category':'หมวดหมู่','photo_drive_ids':'รูปภาพ','document_drive_ids':'เอกสาร','subdistrict':'ตำบล','address':'ที่อยู่','contact':'ช่องทางติดต่อ',
     'extra_info':'ข้อมูลเพิ่มเติม','latitude':'ละติจูด','longitude':'ลองจิจูด','status':'สถานะ',
     'first_name':'ชื่อ','last_name':'นามสกุล','position':'ตำแหน่ง','contact_phone':'หมายเลขโทรศัพท์',
@@ -1222,7 +1361,7 @@ class _PublicRecordDialogState extends State<_PublicRecordDialog> {
 
   List<String> _photoIds() {
     final value = widget.row['photo_drive_ids'];
-    if (value is List) return value.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    if (value is List) return value.map((e) => e is Map ? (e['id'] ?? '').toString() : e.toString()).where((e) => e.isNotEmpty).toList();
     return [];
   }
 
@@ -1283,13 +1422,39 @@ class _PublicRecordDialogState extends State<_PublicRecordDialog> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: photos.map((id) {
               final imageUrl = '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(id)}&thumb=1&size=480';
-              return ClipRRect(borderRadius: BorderRadius.circular(9), child: Container(
-                width: 112, height: 90, color: Colors.white,
-                alignment: Alignment.center,
-                child: Image.network(
-                  imageUrl, width: 112, height: 90, fit: BoxFit.contain,
-                  headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
-                  errorBuilder: (_, __, ___) => Container(width: 112, height: 90, color: Colors.black12, child: const Icon(Icons.broken_image_outlined)),
+              return ClipRRect(borderRadius: BorderRadius.circular(9), child: InkWell(
+                onTap: () {
+                  final fullUrl = '$_publicSupabaseUrl/functions/v1/drive-image?file_id=${Uri.encodeQueryComponent(id)}';
+                  showDialog<void>(
+                    context: context,
+                    barrierColor: Colors.black87,
+                    builder: (imageContext) => Dialog(
+                      backgroundColor: Colors.transparent,
+                      insetPadding: const EdgeInsets.all(16),
+                      child: Stack(children: [
+                        Center(child: InteractiveViewer(
+                          minScale: 0.7, maxScale: 5,
+                          child: Image.network(fullUrl, fit: BoxFit.contain,
+                            headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
+                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white, size: 56),
+                          ),
+                        )),
+                        Positioned(top: 0, right: 0, child: IconButton(
+                          tooltip: 'ปิดภาพ', onPressed: () => Navigator.of(imageContext).pop(),
+                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+                        )),
+                      ]),
+                    ),
+                  );
+                },
+                child: Container(
+                  width: 112, height: 90, color: Colors.white,
+                  alignment: Alignment.center,
+                  child: Image.network(
+                    imageUrl, width: 112, height: 90, cacheWidth: 224, cacheHeight: 180, fit: BoxFit.contain,
+                    headers: {'apikey': _publicSupabaseKey, 'Authorization': 'Bearer $_publicSupabaseKey'},
+                    errorBuilder: (_, __, ___) => Container(width: 112, height: 90, color: Colors.black12, child: const Icon(Icons.broken_image_outlined)),
+                  ),
                 ),
               ));
             }).toList()),
@@ -1300,6 +1465,14 @@ class _PublicRecordDialogState extends State<_PublicRecordDialog> {
             const SizedBox(height: 6),
             ...((widget.row['document_drive_ids'] as List).map((id) => SelectableText('https://drive.google.com/file/d/$id/view'))),
             const SizedBox(height: 12),
+          ],
+          if (widget.shareTable == 'mobile_market_libraries' && double.tryParse(widget.row['latitude']?.toString() ?? '') != null && double.tryParse(widget.row['longitude']?.toString() ?? '') != null) ...[
+            Text('แผนที่ตั้งตลาด', style: TextStyle(fontWeight: FontWeight.w900, color: widget.accent)),
+            const SizedBox(height: 8),
+            SizedBox(height: 230, child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FlutterMap(options: MapOptions(initialCenter: LatLng(double.parse(widget.row['latitude'].toString()), double.parse(widget.row['longitude'].toString())), initialZoom: 15, interactionOptions: const InteractionOptions(flags: InteractiveFlag.all)), children: [TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.nongchik.learninghub'), MarkerLayer(markers: [Marker(point: LatLng(double.parse(widget.row['latitude'].toString()), double.parse(widget.row['longitude'].toString())), width: 42, height: 42, child: Icon(Icons.location_pin, color: widget.accent, size: 40))])]))),
+            const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () async { final lat = widget.row['latitude']; final lon = widget.row['longitude']; final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lon'); await launchUrl(uri, mode: LaunchMode.externalApplication); }, icon: const Icon(Icons.directions), label: const Text('นำทางไปยังตลาดด้วย Google Maps'))),
+            const SizedBox(height: 14),
           ],
           _knowledgeApplicationSection(),
           ...entries.map((entry) {

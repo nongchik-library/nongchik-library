@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:html' as html;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
 
@@ -15,7 +16,7 @@ class PublicExportService {
     'document_drive_ids','person_photo_drive_id','password','access_token','refresh_token'
   };
   static const _labels = <String,String>{
-    'name':'ชื่อข้อมูล','title':'ชื่อกิจกรรม','project_title':'ชื่อโครงการ','activity_name':'ชื่อกิจกรรม',
+    'name':'ชื่อข้อมูล','market_name':'ชื่อตลาด','house_no':'เลขที่','village_no':'หมู่ที่','responsible_first_name':'ชื่อผู้รับผิดชอบ','responsible_last_name':'นามสกุลผู้รับผิดชอบ','responsible_position':'ตำแหน่งผู้รับผิดชอบ','owner_first_name':'ชื่อเจ้าของตลาด','owner_last_name':'นามสกุลเจ้าของตลาด','owner_phone':'เบอร์โทรติดต่อ','owner_line_id':'ID LINE','owner_facebook':'Facebook','owner_tiktok':'TikTok','youtube_url':'ลิงก์ YouTube','title':'ชื่อกิจกรรม','project_title':'ชื่อโครงการ','activity_name':'ชื่อกิจกรรม',
     'description':'รายละเอียด','subdistrict':'ตำบล','address':'ที่อยู่','contact':'ช่องทางติดต่อ',
     'extra_info':'ข้อมูลเพิ่มเติม','latitude':'ละติจูด','longitude':'ลองจิจูด','status':'สถานะ',
     'first_name':'ชื่อ','last_name':'นามสกุล','position':'ตำแหน่ง','contact_phone':'หมายเลขโทรศัพท์',
@@ -217,7 +218,12 @@ class PublicExportService {
     final out=<String>[];
     for(final key in ['photo_drive_ids','certificate_drive_ids']) {
       final v=row[key];
-      if(v is List) out.addAll(v.map((e)=>e.toString()).where((e)=>e.isNotEmpty));
+      if(v is List) {
+        for (final e in v) {
+          final id = e is Map ? (e['id'] ?? e['drive_file_id'] ?? e['file_id'] ?? '').toString() : e.toString();
+          if (id.trim().isNotEmpty) out.add(id.trim());
+        }
+      }
       if(v is String && v.trim().isNotEmpty) {
         final raw=v.trim();
         if(raw.startsWith('[') && raw.endsWith(']')) {
@@ -234,7 +240,11 @@ class PublicExportService {
     for(final id in _ids(row)) { try {
       final uri=Uri.parse('$_url/functions/v1/drive-image').replace(queryParameters:{'file_id':id});
       final r=await http.get(uri,headers:{'apikey':_key,'Authorization':'Bearer $_key'});
-      if(r.statusCode==200&&r.bodyBytes.isNotEmpty) out.add(r.bodyBytes);
+      if(r.statusCode==200&&r.bodyBytes.isNotEmpty) {
+        // Normalize Google Drive images (including WebP) to PNG for PDF/Word embedding.
+        final decoded = img.decodeImage(r.bodyBytes);
+        if (decoded != null) out.add(Uint8List.fromList(img.encodePng(decoded)));
+      }
     } catch(_){} }
     return out;
   }
@@ -244,8 +254,8 @@ class PublicExportService {
     html.document.body?.children.add(a); a.click(); a.remove(); html.Url.revokeObjectUrl(url);
   }
   static Future<void> exportPdf(String menu,String title,Map<String,dynamic> row) async {
-    final regular=pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansThai-Regular.ttf'));
-    final bold=pw.Font.ttf(await rootBundle.load('assets/fonts/NotoSansThai-Bold.ttf'));
+    final regular=pw.Font.ttf(await rootBundle.load('assets/fonts/Sarabun-Regular.ttf'));
+    final bold=pw.Font.ttf(await rootBundle.load('assets/fonts/Sarabun-Bold.ttf'));
     // NotoSansThai files are Thai-subset fonts; use DejaVu as fallback for Latin, digits and symbols.
     final latin=pw.Font.ttf(await rootBundle.load('assets/fonts/DejaVuSans.ttf'));
     final latinBold=pw.Font.ttf(await rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf'));
@@ -297,15 +307,24 @@ class PublicExportService {
     final rows=fields.map((f)=>'<tr><th>${_xml(f.key)}</th><td>${_xml(f.value).replaceAll('\n','<br/>')}</td></tr>').join();
     final pics=<String>[];
     for(var i=0;i<photos.length;i+=2) {
-      String cell(Uint8List b)=>'<td style="width:50%;padding:8px;text-align:center;vertical-align:middle"><img style="max-width:250px;max-height:160px;width:auto;height:auto;object-fit:contain;border:1px solid #d6e2df" src="data:${imgMime(b)};base64,${base64Encode(b)}" /></td>';
-      pics.add('<tr>${cell(photos[i])}${i+1<photos.length?cell(photos[i+1]):'<td style="width:50%"></td>'}</tr>');
+      // Word's HTML importer does not reliably support flexbox or object-fit.
+      // Use a nested fixed-layout table and a fixed image height attribute;
+      // Word preserves the image's natural aspect ratio when only height is set.
+      String cell(Uint8List b)=>'<td width="50%" height="170" valign="middle" align="center" style="width:50%;height:170px;padding:7px;border:1px solid #d6e2df;text-align:center;vertical-align:middle"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse"><tr><td align="center" valign="middle" style="border:0;padding:0;text-align:center;vertical-align:middle"><img height="145" alt="ภาพประกอบ" src="data:${imgMime(b)};base64,${base64Encode(b)}" style="height:145px;width:auto;display:inline-block;border:0" /></td></tr></table></td>';
+      pics.add('<tr style="page-break-inside:avoid">${cell(photos[i])}${i+1<photos.length?cell(photos[i+1]):'<td width="50%" style="width:50%;border:0"></td>'}</tr>');
     }
     final doc='''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-@page{size:A4;margin:17mm}body{font-family:"TH Sarabun New",Tahoma,"Leelawadee UI",sans-serif;color:#263238;font-size:16pt;line-height:1.35}
+@page{size:A4;margin:17mm}
+body{font-family:"TH Sarabun New",Tahoma,"Leelawadee UI",sans-serif;color:#263238;font-size:16pt;line-height:1.3;mso-line-height-rule:exactly}
 h1{text-align:center;color:#087f78;font-size:24pt;margin:0 0 8pt}.sub{text-align:center;font-weight:bold;font-size:18pt;margin:0 0 18pt}
-h2{background:#087f78;color:white;padding:7pt 10pt;font-size:18pt;margin:16pt 0 8pt;page-break-after:avoid}
-table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #cbd9d7;padding:7pt;vertical-align:top;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;font-size:15pt}th{width:30%;text-align:left;color:#087f78;background:#e8f5f3}
-.photo-table td{border:0}.photo-table{page-break-inside:auto}.photo-table tr{page-break-inside:avoid;page-break-after:auto}img{display:block;margin-left:auto;margin-right:auto;max-width:250px;max-height:160px;width:auto;height:auto;object-fit:contain}
+h2{background:#087f78;color:white;padding:7pt 10pt;font-size:18pt;margin:16pt 0 8pt;page-break-after:avoid;mso-pagination:keep-with-next}
+table{width:100%;border-collapse:collapse;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt}
+th,td{border:1px solid #cbd9d7;padding:7pt;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word;font-size:15pt}
+th{width:30%;text-align:left;color:#087f78;background:#e8f5f3}
+.photo-table{width:100%;table-layout:fixed;border-collapse:collapse;page-break-inside:auto}
+.photo-table tr{page-break-inside:avoid;mso-pagination:keep-together}
+.photo-table td{width:50%;height:170px;padding:7px;border:1px solid #d6e2df;text-align:center;vertical-align:middle}
+.photo-table img{height:145px;width:auto;display:inline-block;border:0}
 </style></head><body><h1>${_xml(menu)}</h1><p class="sub">${_xml(title)}</p><h2>รายละเอียดข้อมูล</h2><table>$rows</table>${photos.isNotEmpty?'<h2>ภาพประกอบ (${photos.length} ภาพ)</h2><table class="photo-table">${pics.join()}</table>':''}</body></html>''';
     _download(Uint8List.fromList([0xEF,0xBB,0xBF,...utf8.encode(doc)]),'${_safe(title)}.doc','application/msword');
   }
@@ -313,11 +332,11 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
     final fields=_fields(menu,row);
     final rows=fields.asMap().entries.map((e)=>'<Row ss:AutoFitHeight="1"><Cell ss:StyleID="${e.key.isEven?'Data':'Alt'}"><Data ss:Type="String">${_xml(e.value.key)}</Data></Cell><Cell ss:StyleID="${e.key.isEven?'Data':'Alt'}"><Data ss:Type="String">${_xml(e.value.value)}</Data></Cell></Row>').join();
     final book='''<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles>
-<Style ss:ID="Default"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="12"/></Style>
-<Style ss:ID="Title"><Font ss:FontName="Tahoma" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
-<Style ss:ID="Subtitle"><Font ss:FontName="Tahoma" ss:Size="12" ss:Bold="1" ss:Color="#263238"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
-<Style ss:ID="Data"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="12"/></Style>
-<Style ss:ID="Alt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Tahoma" ss:Size="12"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/></Style>
+<Style ss:ID="Default"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="12"/></Style>
+<Style ss:ID="Title"><Font ss:FontName="Sarabun" ss:Size="16" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#087F78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
+<Style ss:ID="Subtitle"><Font ss:FontName="Sarabun" ss:Size="12" ss:Bold="1" ss:Color="#263238"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
+<Style ss:ID="Data"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="12"/></Style>
+<Style ss:ID="Alt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Sarabun" ss:Size="12"/><Interior ss:Color="#E8F5F3" ss:Pattern="Solid"/></Style>
 </Styles><Worksheet ss:Name="ข้อมูล"><Table><Column ss:Width="210"/><Column ss:Width="440"/><Row ss:Height="32"><Cell ss:MergeAcross="1" ss:StyleID="Title"><Data ss:Type="String">${_xml(menu)}</Data></Cell></Row><Row ss:Height="26"><Cell ss:MergeAcross="1" ss:StyleID="Subtitle"><Data ss:Type="String">${_xml(title)}</Data></Cell></Row><Row ss:Height="24"><Cell ss:StyleID="Title"><Data ss:Type="String">หัวข้อ</Data></Cell><Cell ss:StyleID="Title"><Data ss:Type="String">รายละเอียด</Data></Cell></Row>$rows</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>3</SplitHorizontal><TopRowBottomPane>3</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>''';
     _download(Uint8List.fromList([0xEF,0xBB,0xBF,...utf8.encode(book)]),'${_safe(title)}.xls','application/vnd.ms-excel');
   }

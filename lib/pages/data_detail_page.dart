@@ -618,7 +618,7 @@ $galleryPages
 <html lang="th"><head><meta charset="utf-8"><title>${esc(name)} - ${esc(_categoryPrintName())}</title>
 <style>
 @page { size:A4 portrait; margin:0; }
-*{box-sizing:border-box} body{margin:0;background:#eef4f2;color:#183b35;font-family:"Noto Sans Thai","Leelawadee UI",Tahoma,Arial,sans-serif;font-size:10.5pt;line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+*{box-sizing:border-box} body{margin:0;background:#eef4f2;color:#183b35;font-family:"Sarabun","Prompt","Leelawadee UI",Tahoma,Arial,sans-serif;font-size:10.5pt;line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:210mm;min-height:267mm;background:#fff;margin:0 auto 8mm;padding:12mm 15mm 14mm;position:relative;page-break-after:always;page-break-inside:auto}.page:last-child{page-break-after:auto}
 .header{display:flex;justify-content:space-between;gap:10mm;padding-bottom:4mm;border-bottom:1.2mm solid #087f70}.brand{font-size:18pt;font-weight:800;color:#087f70}.subtitle{font-size:8pt;color:#71837e;margin-top:1mm}.docmeta{text-align:right;font-size:7.5pt;color:#71837e}
 .hero{margin-top:5mm;padding:6mm;border:1px solid #cfe3de;border-radius:5mm;background:linear-gradient(135deg,#effaf7,#f7fbfa);box-shadow:0 2mm 6mm rgba(20,70,62,.08)}.category{font-size:8.5pt;font-weight:800;color:#087f70}.hero h1{margin:1.5mm 0 1mm;font-size:22pt;line-height:1.2;color:#123f38}.location{font-size:9pt;color:#60756e}.badge{display:inline-block;margin-top:2.5mm;padding:1mm 3.2mm;border-radius:99px;font-weight:800;font-size:8pt}.approved{background:#dcf4e5;color:#176d3d}.pending{background:#fff0d2;color:#8d5c00}
@@ -994,6 +994,7 @@ ${certificateHtml}
               Image.network(
                 url,
                 fit: BoxFit.contain,
+                cacheWidth: 1200,
                 filterQuality: FilterQuality.low,
                 errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white, size: 42)),
               ),
