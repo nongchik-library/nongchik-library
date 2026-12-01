@@ -623,9 +623,44 @@ class _MapPageState extends State<MapPage> {
   }
 
   Widget _filters() {
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final chips = categories.where((v) => v != 'ทั้งหมด').map((category) {
+      final selected = selectedCategory == category;
+      final count = allPoints.where((p) => p.category == category).length;
+      final type = categoryType[category];
+      final color = _categoryColor(category);
+      return FilterChip(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+        selected: selected,
+        avatar: Icon(
+          type?.icon ?? (category == 'ห้องสมุดประชาชนอำเภอหนองจิก'
+              ? Icons.local_library_rounded
+              : (category == 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด'
+                  ? Icons.storefront_rounded
+                  : Icons.place)),
+          size: 18,
+          color: selected ? Colors.white : color,
+        ),
+        label: Text('$category ($count)'),
+        selectedColor: color,
+        checkmarkColor: Colors.white,
+        labelStyle: TextStyle(
+          color: selected ? Colors.white : null,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
+        onSelected: (_) {
+          setState(() => selectedCategory = selected ? 'ทั้งหมด' : category);
+          _applyFilters();
+        },
+      );
+    }).toList();
+
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      margin: EdgeInsets.fromLTRB( compact ? 8 : 14, compact ? 8 : 12,
+          compact ? 8 : 14, compact ? 6 : 12),
+      padding: EdgeInsets.fromLTRB(compact ? 10 : 14, compact ? 10 : 14,
+          compact ? 10 : 14, compact ? 8 : 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFFFFFFFF), Color(0xFFF3FAFF)],
@@ -644,68 +679,118 @@ class _MapPageState extends State<MapPage> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: searchController,
             onChanged: (v) { search = v; _applyFilters(); },
             decoration: InputDecoration(
+              isDense: compact,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12, vertical: compact ? 10 : 16),
               labelText: 'ค้นหาบนแผนที่',
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: searchController.text.isEmpty ? null : IconButton(onPressed: () { searchController.clear(); search = ''; _applyFilters(); setState(() {}); }, icon: const Icon(Icons.clear)),
+              suffixIcon: searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        searchController.clear();
+                        search = '';
+                        _applyFilters();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.clear),
+                    ),
               border: const OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 7 : 8),
           Row(
             children: [
-              Expanded(child: DropdownButtonFormField<String>(
-                value: selectedCategory,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'หมวดข้อมูล', border: OutlineInputBorder()),
-                items: categories.map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (v) { if (v == null) return; setState(() => selectedCategory = v); _applyFilters(); },
-              )),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: selectedCategory,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    isDense: compact,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10, vertical: compact ? 9 : 14),
+                    labelText: 'หมวดข้อมูล',
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: categories.map((v) => DropdownMenuItem(
+                    value: v,
+                    child: Text(v, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => selectedCategory = v);
+                    _applyFilters();
+                  },
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: DropdownButtonFormField<String>(
-                value: selectedSubdistrict,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'ตำบล', border: OutlineInputBorder()),
-                items: subdistricts.map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (v) { if (v == null) return; setState(() => selectedSubdistrict = v); _applyFilters(); },
-              )),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: selectedSubdistrict,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    isDense: compact,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10, vertical: compact ? 9 : 14),
+                    labelText: 'ตำบล',
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: subdistricts.map((v) => DropdownMenuItem(
+                    value: v,
+                    child: Text(v, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => selectedSubdistrict = v);
+                    _applyFilters();
+                  },
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          const Text(
-            'หัวข้อข้อมูลทั้งหมด',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: categories.where((v) => v != 'ทั้งหมด').map((category) {
-              final selected = selectedCategory == category;
-              final count = allPoints.where((p) => p.category == category).length;
-              final type = categoryType[category];
-              final color = _categoryColor(category);
-              return FilterChip(
-                selected: selected,
-                avatar: Icon(type?.icon ?? (category == 'ห้องสมุดประชาชนอำเภอหนองจิก' ? Icons.local_library_rounded : (category == 'ห้องสมุดเคลื่อนที่สำหรับชาวตลาด' ? Icons.storefront_rounded : Icons.place)), size: 18, color: selected ? Colors.white : color),
-                label: Text('$category ($count)'),
-                selectedColor: color,
-                checkmarkColor: Colors.white,
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : null,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                ),
-                onSelected: (_) {
-                  setState(() => selectedCategory = selected ? 'ทั้งหมด' : category);
-                  _applyFilters();
-                },
-              );
-            }).toList(),
-          ),
+          SizedBox(height: compact ? 6 : 10),
+          if (!compact) ...[
+            const Text(
+              'หัวข้อข้อมูลทั้งหมด',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 8, children: chips),
+          ] else ...[
+            const Text(
+              'เลื่อนเพื่อเลือกหมวดข้อมูล',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11,
+                  color: Color(0xFF536A78)),
+            ),
+            const SizedBox(height: 3),
+            SizedBox(
+              height: 40,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(children: [
+                  FilterChip(
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    selected: selectedCategory == 'ทั้งหมด',
+                    label: const Text('ทั้งหมด'),
+                    onSelected: (_) {
+                      setState(() => selectedCategory = 'ทั้งหมด');
+                      _applyFilters();
+                    },
+                  ),
+                  const SizedBox(width: 6),
+                  ...chips.expand((chip) => [chip, const SizedBox(width: 6)]),
+                ]),
+              ),
+            ),
+          ],
         ],
       ),
     );

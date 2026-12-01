@@ -40,53 +40,113 @@ class _EbookLibraryPageState extends State<EbookLibraryPage> {
   }
 
   Future<void> _openBook(Map<String, dynamic> book) async {
-    final id = book['id'].toString();
+    final id = (book['id'] ?? '').toString();
     final sourceType = book['source_type']?.toString() ?? 'upload';
-    final url = sourceType == 'link'
-        ? (book['external_url'] ?? '').toString()
-        : service.previewUrl((book['pdf_drive_id'] ?? '').toString());
-    if (url.isEmpty) return;
-    final viewError = await service.recordEvent(ebookId: id, eventType: 'view');
-    String? externalError;
-    if (sourceType == 'link') {
-      externalError = await service.recordEvent(ebookId: id, eventType: 'external_click');
+    final rawUrl = sourceType == 'link'
+        ? (book['external_url'] ?? '').toString().trim()
+        : service.previewUrl((book['pdf_drive_id'] ?? '').toString().trim());
+
+    final uri = Uri.tryParse(rawUrl);
+    if (id.isEmpty || uri == null || !{'https', 'http'}.contains(uri.scheme)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ลิงก์หนังสือไม่ถูกต้อง หรือยังไม่ได้ระบุไฟล์หนังสือ')),
+        );
+      }
+      return;
     }
-    if ((viewError != null || externalError != null) && mounted) {
-      final details = [viewError, externalError].whereType<String>().join(' | ');
+
+    // IMPORTANT: Start navigation immediately while the tap's browser user
+    // activation is still available. Do not await Supabase/SharedPreferences
+    // analytics before launchUrl; mobile browsers may block the new window.
+    final launchFuture = launchUrl(uri, mode: LaunchMode.externalApplication);
+
+    // Analytics run independently and must never delay opening the reader.
+    final analyticsFutures = <Future<String?>>[
+      service.recordEvent(ebookId: id, eventType: 'view'),
+      if (sourceType == 'link')
+        service.recordEvent(ebookId: id, eventType: 'external_click'),
+    ];
+
+    bool launched = false;
+    try {
+      launched = await launchFuture;
+    } catch (e) {
+      debugPrint('E-book launch failed: $e');
+    }
+
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ไม่สามารถเปิดหนังสือได้ กรุณาลองเปิดด้วยเบราว์เซอร์ภายนอก')),
+      );
+    }
+
+    final analyticsErrors = (await Future.wait(analyticsFutures))
+        .whereType<String>()
+        .where((message) => message.isNotEmpty)
+        .toList();
+    if (analyticsErrors.isNotEmpty && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('เปิดหนังสือได้ แต่บันทึกสถิติไม่สำเร็จ: $details'),
+          content: Text('เปิดหนังสือแล้ว แต่บันทึกสถิติไม่สำเร็จ: ${analyticsErrors.join(' | ')}'),
           duration: const Duration(seconds: 8),
           backgroundColor: Colors.deepOrange,
         ),
       );
-    }
-    final uri = Uri.tryParse(url);
-    if (uri == null || !{'https', 'http'}.contains(uri.scheme)) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ลิงก์หนังสือไม่ถูกต้อง')));
-      return;
-    }
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ไม่สามารถเปิดหนังสือได้')));
     }
   }
 
   Future<void> _downloadBook(Map<String, dynamic> book) async {
-    final id = (book['pdf_drive_id'] ?? '').toString();
-    if (id.isEmpty) return;
-    final analyticsError = await service.recordEvent(ebookId: book['id'].toString(), eventType: 'download');
+    final id = (book['pdf_drive_id'] ?? '').toString().trim();
+    final ebookId = (book['id'] ?? '').toString();
+    if (id.isEmpty || ebookId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ไม่พบไฟล์ PDF สำหรับดาวน์โหลด')),
+        );
+      }
+      return;
+    }
+
+    final uri = Uri.tryParse(service.downloadUrl(id));
+    if (uri == null || !{'https', 'http'}.contains(uri.scheme)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ลิงก์ดาวน์โหลดไม่ถูกต้อง')),
+        );
+      }
+      return;
+    }
+
+    // Start the browser navigation synchronously from the user's tap.
+    final launchFuture = launchUrl(uri, mode: LaunchMode.externalApplication);
+    // Save the download event separately so it cannot block the browser action.
+    final analyticsFuture = service.recordEvent(
+      ebookId: ebookId,
+      eventType: 'download',
+    );
+
+    bool launched = false;
+    try {
+      launched = await launchFuture;
+    } catch (e) {
+      debugPrint('E-book download launch failed: $e');
+    }
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ไม่สามารถดาวน์โหลดหนังสือได้')),
+      );
+    }
+
+    final analyticsError = await analyticsFuture;
     if (analyticsError != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('ดาวน์โหลดได้ แต่บันทึกสถิติไม่สำเร็จ: $analyticsError'),
+          content: Text('ดำเนินการแล้ว แต่บันทึกสถิติไม่สำเร็จ: $analyticsError'),
           duration: const Duration(seconds: 8),
           backgroundColor: Colors.deepOrange,
         ),
       );
-    }
-    final uri = Uri.parse(service.downloadUrl(id));
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ไม่สามารถดาวน์โหลดหนังสือได้')));
     }
   }
 
