@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/ebook_service.dart';
@@ -21,6 +23,25 @@ class _EbookLibraryPageState extends State<EbookLibraryPage> {
   @override
   void dispose() { search.removeListener(_refresh); search.dispose(); super.dispose(); }
   void _refresh() { if (mounted) setState(() {}); }
+
+  // Analytics are best-effort: failures must never interrupt reading/downloading
+  // or display a disruptive error banner to the reader.
+  Future<void> _recordEventQuietly({
+    required String ebookId,
+    required String eventType,
+  }) async {
+    try {
+      final error = await service.recordEvent(
+        ebookId: ebookId,
+        eventType: eventType,
+      );
+      if (error != null && error.isNotEmpty) {
+        debugPrint('E-book analytics ($eventType) failed: $error');
+      }
+    } catch (e) {
+      debugPrint('E-book analytics ($eventType) exception: $e');
+    }
+  }
 
   Future<void> load() async {
     setState(() => loading = true);
@@ -61,12 +82,15 @@ class _EbookLibraryPageState extends State<EbookLibraryPage> {
     // analytics before launchUrl; mobile browsers may block the new window.
     final launchFuture = launchUrl(uri, mode: LaunchMode.externalApplication);
 
-    // Analytics run independently and must never delay opening the reader.
-    final analyticsFutures = <Future<String?>>[
-      service.recordEvent(ebookId: id, eventType: 'view'),
-      if (sourceType == 'link')
-        service.recordEvent(ebookId: id, eventType: 'external_click'),
-    ];
+    // Record analytics in the background. A failed request must not affect
+    // navigation or show an error message to the reader.
+    unawaited(_recordEventQuietly(ebookId: id, eventType: 'view'));
+    if (sourceType == 'link') {
+      unawaited(_recordEventQuietly(
+        ebookId: id,
+        eventType: 'external_click',
+      ));
+    }
 
     bool launched = false;
     try {
@@ -81,19 +105,6 @@ class _EbookLibraryPageState extends State<EbookLibraryPage> {
       );
     }
 
-    final analyticsErrors = (await Future.wait(analyticsFutures))
-        .whereType<String>()
-        .where((message) => message.isNotEmpty)
-        .toList();
-    if (analyticsErrors.isNotEmpty && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('เปิดหนังสือแล้ว แต่บันทึกสถิติไม่สำเร็จ: ${analyticsErrors.join(' | ')}'),
-          duration: const Duration(seconds: 8),
-          backgroundColor: Colors.deepOrange,
-        ),
-      );
-    }
   }
 
   Future<void> _downloadBook(Map<String, dynamic> book) async {
@@ -120,11 +131,11 @@ class _EbookLibraryPageState extends State<EbookLibraryPage> {
 
     // Start the browser navigation synchronously from the user's tap.
     final launchFuture = launchUrl(uri, mode: LaunchMode.externalApplication);
-    // Save the download event separately so it cannot block the browser action.
-    final analyticsFuture = service.recordEvent(
+    // Save the download event quietly in the background.
+    unawaited(_recordEventQuietly(
       ebookId: ebookId,
       eventType: 'download',
-    );
+    ));
 
     bool launched = false;
     try {
@@ -138,16 +149,6 @@ class _EbookLibraryPageState extends State<EbookLibraryPage> {
       );
     }
 
-    final analyticsError = await analyticsFuture;
-    if (analyticsError != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('ดำเนินการแล้ว แต่บันทึกสถิติไม่สำเร็จ: $analyticsError'),
-          duration: const Duration(seconds: 8),
-          backgroundColor: Colors.deepOrange,
-        ),
-      );
-    }
   }
 
   void _showDetails(Map<String, dynamic> book) {
