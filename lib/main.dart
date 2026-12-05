@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/home_page.dart';
+import 'pages/public_portal_page.dart';
 import 'pages/welcome_page.dart';
 
 const supabaseUrl = String.fromEnvironment(
@@ -158,9 +159,14 @@ class NongChikLibraryApp extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
         ),
       ),
-      home: Supabase.instance.client.auth.currentSession == null
-          ? const WelcomePage()
-          : const HomePage(),
+      // Shared public links must be resolved before the login/home routing.
+      // This lets recipients open a shared record or category directly,
+      // without being sent to the public landing page or login screen first.
+      home: (Uri.base.queryParameters['share_table']?.isNotEmpty ?? false)
+          ? const PublicShareLandingPage()
+          : Supabase.instance.client.auth.currentSession == null
+              ? const WelcomePage()
+              : const HomePage(),
     );
   }
 }
