@@ -258,8 +258,14 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           _meta(Icons.location_on_outlined, '${row['subdistrict'] ?? '-'}'),
           _meta(Icons.place_outlined, '${row['venue'] ?? '-'}'),
           _meta(Icons.groups_outlined, ((row['male_count'] ?? 0) == 0 && (row['female_count'] ?? 0) == 0 && (row['participants_count'] ?? 0) > 0) ? 'ผู้เข้าร่วมรวม ${row['participants_count']} คน' : 'ชาย ${row['male_count'] ?? 0} / หญิง ${row['female_count'] ?? 0} คน'),
+          if ((row['service_count'] ?? 0) > 0) _meta(Icons.people_alt_outlined, 'ผู้รับบริการ ${row['service_count']} คน'),
+          if (row['satisfaction_percent'] != null) _meta(Icons.star_outline_rounded, 'พึงพอใจ ${row['satisfaction_percent']}%'),
           if (['age_under_15','age_15_25','age_26_40','age_41_59','age_60_plus'].any((k) => (row[k] ?? 0) > 0)) _meta(Icons.cake_outlined, 'ช่วงอายุ: ต่ำกว่า 15 ปี ${row['age_under_15'] ?? 0} • 15–25 ปี ${row['age_15_25'] ?? 0} • 26–40 ปี ${row['age_26_40'] ?? 0} • 41–59 ปี ${row['age_41_59'] ?? 0} • 60 ปีขึ้นไป ${row['age_60_plus'] ?? 0} คน'),
         ]),
+        if (row['benefits_received'] is List && (row['benefits_received'] as List).isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('ประโยชน์ที่ได้รับ: ${(row['benefits_received'] as List).join(', ')}${(row['benefits_other'] ?? '').toString().trim().isNotEmpty ? ' (${row['benefits_other']})' : ''}', style: const TextStyle(fontSize: 12, color: Color(0xFF43586A))),
+        ],
         if ((row['outcomes'] ?? '').toString().trim().isNotEmpty) ...[
           const SizedBox(height: 10), const Text('ผลการดำเนินงาน', style: TextStyle(fontWeight: FontWeight.w800)),
           Text(row['outcomes'].toString(), maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -425,6 +431,12 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
       ['กลุ่มเป้าหมาย', (row['target_group'] ?? '').toString()],
       ['จำนวนผู้เข้าร่วมชาย', '${row['male_count'] ?? 0} คน'],
       ['จำนวนผู้เข้าร่วมหญิง', '${row['female_count'] ?? 0} คน'],
+      ['จำนวนผู้รับบริการ', '${row['service_count'] ?? 0} คน'],
+      ['ค่าเฉลี่ยความพึงพอใจ', row['satisfaction_percent'] == null ? '' : '${row['satisfaction_percent']} ร้อยละ'],
+      ['ประโยชน์ที่ได้รับ', (row['benefits_received'] is List ? (row['benefits_received'] as List).join(', ') : '').toString()],
+      ['ประโยชน์อื่น ๆ', (row['benefits_other'] ?? '').toString()],
+      ['ชื่อผู้รายงาน', (row['reporter_name'] ?? '').toString()],
+      ['เบอร์โทรติดต่อ', (row['reporter_phone'] ?? '').toString()],
       ['รวมผู้เข้าร่วม', '${row['participants_count'] ?? 0} คน'],
       ['อายุต่ำกว่า 15 ปี', '${row['age_under_15'] ?? 0} คน'],
       ['อายุ 15–25 ปี', '${row['age_15_25'] ?? 0} คน'],
@@ -534,12 +546,14 @@ class _ActivityReportForm extends StatefulWidget {
 class _ActivityReportFormState extends State<_ActivityReportForm> {
   final key = GlobalKey<FormState>();
   final picker = ImagePicker();
-  late final TextEditingController title, date, venue, target, relatedItem, otherActivityType, maleCount, femaleCount, ageUnder15, age15To25, age26To40, age41To59, age60Plus, objectives, details, outcomes, problems, suggestions;
+  late final TextEditingController title, date, venue, target, relatedItem, otherActivityType, maleCount, femaleCount, serviceCount, satisfaction, reporterName, reporterPhone, benefitsOther, ageUnder15, age15To25, age26To40, age41To59, age60Plus, objectives, details, outcomes, problems, suggestions;
+  final Set<String> selectedBenefits = {};
   late String subdistrict, activityType, linkedMenu;
   final List<XFile> newPhotos = [];
   List<String> oldPhotoIds = [];
   bool saving = false;
-  static const types = ['ส่งเสริมการอ่าน', 'ส่งเสริมการเรียนรู้', 'การศึกษาต่อเนื่อง', 'ทักษะชีวิต', 'อาชีพและการพัฒนาอาชีพ', 'จิตอาสา/กิจกรรมชุมชน', 'อื่น ๆ'];
+  static const types = ['ส่งเสริมการอ่าน', 'ส่งเสริมการเรียนรู้', 'การศึกษาต่อเนื่อง', 'ทักษะชีวิต', 'อาชีพและการพัฒนาอาชีพ', 'จิตอาสา/กิจกรรมชุมชน', 'กิจกรรมส่งเสริมการอ่าน', 'กิจกรรมส่งเสริมการเรียนรู้', 'กิจกรรมพัฒนาคุณภาพผู้เรียน', 'กิจกรรมพัฒนาคุณภาพชีวิต', 'อื่น ๆ'];
+  static const benefitOptions = ['พัฒนาทักษะความรู้ใหม่ๆ', 'ลดรายจ่ายในครัวเรือน', 'สร้างอาชีพเพิ่มรายได้', 'พัฒนาทักษะการอ่านของตนเองและบุคคลในครอบครัว', 'อื่นๆ'];
 
   @override
   void initState() {
@@ -554,6 +568,13 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
     target = TextEditingController(text: r['target_group']?.toString() ?? '');
     maleCount = TextEditingController(text: r['male_count']?.toString() ?? '0');
     femaleCount = TextEditingController(text: r['female_count']?.toString() ?? '0');
+    serviceCount = TextEditingController(text: r['service_count']?.toString() ?? '0');
+    satisfaction = TextEditingController(text: r['satisfaction_percent']?.toString() ?? '');
+    reporterName = TextEditingController(text: r['reporter_name']?.toString() ?? '');
+    reporterPhone = TextEditingController(text: r['reporter_phone']?.toString() ?? '');
+    benefitsOther = TextEditingController(text: r['benefits_other']?.toString() ?? '');
+    final savedBenefits = r['benefits_received'];
+    if (savedBenefits is List) selectedBenefits.addAll(savedBenefits.map((v) => v.toString()));
     ageUnder15 = TextEditingController(text: r['age_under_15']?.toString() ?? '0');
     age15To25 = TextEditingController(text: r['age_15_25']?.toString() ?? '0');
     age26To40 = TextEditingController(text: r['age_26_40']?.toString() ?? '0');
@@ -581,7 +602,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
     maleCount.removeListener(_refreshParticipantTotal);
     femaleCount.removeListener(_refreshParticipantTotal);
     for (final c in [ageUnder15, age15To25, age26To40, age41To59, age60Plus]) { c.removeListener(_refreshParticipantTotal); }
-    for (final c in [title,date,venue,target,relatedItem,otherActivityType,maleCount,femaleCount,ageUnder15,age15To25,age26To40,age41To59,age60Plus,objectives,details,outcomes,problems,suggestions]) { c.dispose(); }
+    for (final c in [title,date,venue,target,relatedItem,otherActivityType,maleCount,femaleCount,serviceCount,satisfaction,reporterName,reporterPhone,benefitsOther,ageUnder15,age15To25,age26To40,age41To59,age60Plus,objectives,details,outcomes,problems,suggestions]) { c.dispose(); }
     super.dispose();
   }
 
@@ -662,6 +683,12 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         'linked_menu': linkedMenu, 'related_item_name': relatedItem.text.trim(),
         'male_count': int.tryParse(maleCount.text.trim()) ?? 0,
         'female_count': int.tryParse(femaleCount.text.trim()) ?? 0,
+        'service_count': int.tryParse(serviceCount.text.trim()) ?? 0,
+        'satisfaction_percent': double.tryParse(satisfaction.text.trim()),
+        'benefits_received': selectedBenefits.toList(),
+        'benefits_other': benefitsOther.text.trim(),
+        'reporter_name': reporterName.text.trim(),
+        'reporter_phone': reporterPhone.text.trim(),
         'age_under_15': int.tryParse(ageUnder15.text.trim()) ?? 0,
         'age_15_25': int.tryParse(age15To25.text.trim()) ?? 0,
         'age_26_40': int.tryParse(age26To40.text.trim()) ?? 0,
@@ -724,6 +751,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
           final total = (int.tryParse(maleCount.text.trim()) ?? 0) + (int.tryParse(femaleCount.text.trim()) ?? 0);
           return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมผู้เข้าร่วม  $total คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))));
         }),
+        _field('จำนวนผู้รับบริการ (คน)', serviceCount, keyboard: TextInputType.number, validator: _nonNegative),
         const Text('จำนวนผู้เข้าร่วมแยกตาม 5 ช่วงอายุ (คน)', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
         const SizedBox(height: 8),
         Row(children: [
@@ -742,6 +770,15 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
               .fold<int>(0, (sum, c) => sum + (int.tryParse(c.text.trim()) ?? 0));
           return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมตามช่วงอายุ  $ageTotal คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))));
         }),
+        _field('ค่าเฉลี่ยความพึงพอใจในการเข้าร่วมกิจกรรม (ร้อยละ)', satisfaction, keyboard: const TextInputType.numberWithOptions(decimal: true), validator: (v) { if ((v ?? '').trim().isEmpty) return null; final n = double.tryParse(v!.trim()); return n == null || n < 0 || n > 100 ? 'กรุณากรอกค่าร้อยละ 0–100' : null; }),
+        _sectionTitle('ประโยชน์ที่ได้รับ', 'เลือกได้มากกว่า 1 ข้อ', Icons.volunteer_activism_outlined),
+        ...benefitOptions.map((option) => CheckboxListTile(
+          contentPadding: EdgeInsets.zero, dense: true, controlAffinity: ListTileControlAffinity.leading,
+          title: Text(option, style: const TextStyle(fontSize: 13, color: Color(0xFF203747))),
+          value: selectedBenefits.contains(option),
+          onChanged: (checked) => setState(() { if (checked == true) { selectedBenefits.add(option); } else { selectedBenefits.remove(option); } }),
+        )),
+        if (selectedBenefits.contains('อื่นๆ')) _field('ระบุประโยชน์อื่น ๆ', benefitsOther, lines: 2),
         _sectionTitle('ผลการดำเนินงาน', 'บันทึกวัตถุประสงค์ รายละเอียด และผลที่เกิดขึ้น', Icons.fact_check_outlined),
         _field('วัตถุประสงค์', objectives, lines: 2),
         _field('รายละเอียดการดำเนินกิจกรรม', details, lines: 3),
@@ -755,6 +792,9 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
           ...newPhotos.map((f) => FutureBuilder<Uint8List>(future: f.readAsBytes(), builder: (_, snap) => snap.hasData ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(snap.data!, width: 78, height: 70, fit: BoxFit.cover)) : const SizedBox(width: 78, height: 70, child: Center(child: CircularProgressIndicator(strokeWidth: 2))))),
           OutlinedButton.icon(onPressed: _pickPhotos, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('เพิ่มภาพ')),
         ]),
+        _sectionTitle('ข้อมูลผู้รายงาน', 'ผู้รับผิดชอบการบันทึกรายงาน', Icons.person_outline_rounded),
+        _field('ชื่อผู้รายงาน', reporterName),
+        _field('เบอร์โทรติดต่อ', reporterPhone, keyboard: TextInputType.phone),
       ]))),
       Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 18), child: SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: saving ? null : _save, icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_rounded), label: Text(saving ? 'กำลังบันทึก...' : 'บันทึกรายงาน'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF6A1B9A), padding: const EdgeInsets.symmetric(vertical: 14))))),
     ])),
