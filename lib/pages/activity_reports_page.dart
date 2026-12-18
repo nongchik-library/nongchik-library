@@ -87,7 +87,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
     final q = search.text.trim().toLowerCase();
     return reports.where((r) {
       final sub = (r['subdistrict'] ?? '').toString();
-      final text = [r['title'], r['activity_type'], r['venue'], r['subdistrict'], r['target_group'], r['related_item_name'], menuOptions[(r['linked_menu'] ?? '').toString()]]
+      final text = [r['title'], r['quarter'], r['activity_type'], r['venue'], r['subdistrict'], r['target_group'], r['related_item_name'], menuOptions[(r['linked_menu'] ?? '').toString()]]
           .map((v) => (v ?? '').toString().toLowerCase()).join(' ');
       final menuMatch = filterMenu == 'ทั้งหมด' || (r['linked_menu'] ?? '') == filterMenu;
       return menuMatch && (filterSubdistrict == 'ทั้งหมด' || filterSubdistrict == sub) && (q.isEmpty || text.contains(q));
@@ -246,7 +246,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((row['title'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF18364D))),
-            Text('${row['activity_type'] ?? 'กิจกรรม'} • $date', style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
+            Text('${row['activity_type'] ?? 'กิจกรรม'} • ${row['quarter'] ?? 'ไม่ระบุไตรมาส'} • $date', style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
             if (admin) Text(row['is_public'] == true ? 'เผยแพร่แล้ว' : 'ยังไม่เผยแพร่', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: row['is_public'] == true ? Colors.teal : Colors.blueGrey)),
           ])),
           if (canEdit) PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') _openForm(existing: row); if (v == 'delete') _delete(row); if (v == 'publish') _togglePublic(row); }, itemBuilder: (_) => [const PopupMenuItem(value: 'edit', child: Text('แก้ไข')), if (admin) PopupMenuItem(value: 'publish', child: Text(row['is_public'] == true ? 'ยกเลิกเผยแพร่' : 'เผยแพร่ให้ประชาชน')), if (admin) const PopupMenuItem(value: 'delete', child: Text('ลบ'))]),
@@ -422,6 +422,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
     final photos = List<String>.from(row['photo_drive_ids'] ?? const []);
     final fields = <List<String>>[
       ['ชื่อกิจกรรม', (row['title'] ?? '').toString()],
+      ['ไตรมาส', (row['quarter'] ?? '').toString()],
       ['วันที่จัดกิจกรรม', (row['activity_date'] ?? '').toString()],
       ['ประเภทกิจกรรม', (row['activity_type'] ?? '').toString()],
       ['เมนูหลักที่เกี่ยวข้อง', menuOptions[(row['linked_menu'] ?? '').toString()] ?? ''],
@@ -549,6 +550,8 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
   late final TextEditingController title, date, venue, target, relatedItem, otherActivityType, maleCount, femaleCount, serviceCount, satisfaction, reporterName, reporterPhone, benefitsOther, ageUnder15, age15To25, age26To40, age41To59, age60Plus, objectives, details, outcomes, problems, suggestions;
   final Set<String> selectedBenefits = {};
   late String subdistrict, activityType, linkedMenu;
+  String? quarter;
+  static const quarters = ['ไตรมาส 1', 'ไตรมาส 2', 'ไตรมาส 3', 'ไตรมาส 4'];
   final List<XFile> newPhotos = [];
   List<String> oldPhotoIds = [];
   bool saving = false;
@@ -560,6 +563,8 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
     super.initState();
     final r = widget.existing ?? {};
     title = TextEditingController(text: r['title']?.toString() ?? '');
+    final savedQuarter = (r['quarter'] ?? '').toString();
+    quarter = quarters.contains(savedQuarter) ? savedQuarter : null;
     date = TextEditingController(text: r['activity_date']?.toString() ?? DateTime.now().toIso8601String().substring(0, 10));
     venue = TextEditingController(text: r['venue']?.toString() ?? '');
     relatedItem = TextEditingController(text: r['related_item_name']?.toString() ?? '');
@@ -677,7 +682,7 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         if (id.isNotEmpty) ids.add(id);
       }
       final payload = <String, dynamic>{
-        'title': title.text.trim(), 'activity_date': date.text.trim(),
+        'title': title.text.trim(), 'quarter': quarter, 'activity_date': date.text.trim(),
         'activity_type': activityType == 'อื่น ๆ' ? otherActivityType.text.trim() : activityType,
         'subdistrict': subdistrict, 'venue': venue.text.trim(), 'target_group': target.text.trim(),
         'linked_menu': linkedMenu, 'related_item_name': relatedItem.text.trim(),
@@ -724,6 +729,15 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
       Expanded(child: Form(key: key, child: ListView(padding: const EdgeInsets.all(18), children: [
         _sectionTitle('ข้อมูลพื้นฐาน', 'รายละเอียดทั่วไปของกิจกรรม', Icons.assignment_outlined),
         _field('ชื่อกิจกรรม *', title, validator: (v) => (v == null || v.trim().isEmpty) ? 'กรุณาระบุชื่อกิจกรรม' : null),
+        DropdownButtonFormField<String>(
+          value: quarter,
+          decoration: _inputDecoration('ไตรมาส *'),
+          hint: const Text('เลือกไตรมาส'),
+          items: quarters.map((q) => DropdownMenuItem(value: q, child: Text(q))).toList(),
+          validator: (v) => v == null || v.isEmpty ? 'กรุณาเลือกไตรมาส' : null,
+          onChanged: (v) => setState(() => quarter = v),
+        ),
+        const SizedBox(height: 14),
         _field('วันที่จัดกิจกรรม (YYYY-MM-DD) *', date, validator: (v) => (v == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v.trim())) ? 'รูปแบบวันที่ไม่ถูกต้อง' : null),
         DropdownButtonFormField<String>(value: activityType, decoration: _inputDecoration('ประเภทกิจกรรม'), items: types.map((t) => DropdownMenuItem(value: t, child: Text(t, overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) => setState(() => activityType = v ?? types.first)),
         if (activityType == 'อื่น ๆ') ...[
@@ -751,6 +765,8 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
           final total = (int.tryParse(maleCount.text.trim()) ?? 0) + (int.tryParse(femaleCount.text.trim()) ?? 0);
           return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE7F5F2), borderRadius: BorderRadius.circular(12)), child: Text('รวมผู้เข้าร่วม  $total คน', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))));
         }),
+        const Text('จำนวนผู้รับบริการ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
+        const SizedBox(height: 8),
         _field('จำนวนผู้รับบริการ (คน)', serviceCount, keyboard: TextInputType.number, validator: _nonNegative),
         const Text('จำนวนผู้เข้าร่วมแยกตาม 5 ช่วงอายุ (คน)', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF18364D))),
         const SizedBox(height: 8),
