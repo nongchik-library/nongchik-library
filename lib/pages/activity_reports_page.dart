@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/review_feedback_panel.dart';
 
 import '../services/google_drive_service.dart';
 
@@ -251,6 +252,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
           ])),
           if (canEdit) PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') _openForm(existing: row); if (v == 'delete') _delete(row); if (v == 'publish') _togglePublic(row); }, itemBuilder: (_) => [const PopupMenuItem(value: 'edit', child: Text('แก้ไข')), if (admin) PopupMenuItem(value: 'publish', child: Text(row['is_public'] == true ? 'ยกเลิกเผยแพร่' : 'เผยแพร่ให้ประชาชน')), if (admin) const PopupMenuItem(value: 'delete', child: Text('ลบ'))]),
         ]),
+        ReviewFeedbackPanel(tableName: 'activity_reports', recordId: row['id'].toString()),
         const SizedBox(height: 12),
         Wrap(spacing: 14, runSpacing: 8, children: [
           _meta(Icons.category_outlined, menuOptions[(row['linked_menu'] ?? '').toString()] ?? 'ไม่ระบุเมนู'),
@@ -420,6 +422,7 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
 
   Future<void> _showDetails(Map<String, dynamic> row) async {
     final photos = List<String>.from(row['photo_drive_ids'] ?? const []);
+    final canEdit = admin || row['created_by'] == client.auth.currentUser?.id;
     final fields = <List<String>>[
       ['ชื่อกิจกรรม', (row['title'] ?? '').toString()],
       ['ไตรมาส', (row['quarter'] ?? '').toString()],
@@ -476,6 +479,10 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(18),
                   children: [
+                    ReviewFeedbackPanel(
+                      tableName: 'activity_reports',
+                      recordId: row['id'].toString(),
+                    ),
                     const Text('ข้อมูลกิจกรรม', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF6A1B9A))),
                     const SizedBox(height: 10),
                     ...fields.where((f) => (f[1] ?? '').toString().trim().isNotEmpty).map((f) => Container(
@@ -519,6 +526,21 @@ class _ActivityReportsPageState extends State<ActivityReportsPage> {
                     OutlinedButton.icon(onPressed: _exporting ? null : () => _exportReport(row, fields, photos, 'word'), icon: const Icon(Icons.description), label: const Text('Word')),
                     OutlinedButton.icon(onPressed: _exporting ? null : () => _exportReport(row, fields, photos, 'excel'), icon: const Icon(Icons.table_chart), label: const Text('Excel')),
                   ]),
+                  if (canEdit) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF6A1B9A), foregroundColor: Colors.white),
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          Future<void>.delayed(Duration.zero, () => _openForm(existing: row));
+                        },
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('แก้ไขข้อมูลกิจกรรม'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.check), label: const Text('ปิดรายละเอียด'))),
                 ]),
@@ -703,6 +725,10 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         'objectives': objectives.text.trim(), 'activity_details': details.text.trim(),
         'outcomes': outcomes.text.trim(), 'problems': problems.text.trim(), 'suggestions': suggestions.text.trim(),
         'photo_drive_ids': ids,
+        // Admin editing preserves the current review status; teacher resubmission goes pending.
+        'status': widget.existing != null && widget.isAdmin
+            ? widget.existing!['status']
+            : 'pending',
       };
       if (widget.existing == null) {
         payload['created_by'] = user.id;
@@ -804,8 +830,8 @@ class _ActivityReportFormState extends State<_ActivityReportForm> {
         _sectionTitle('ภาพประกอบกิจกรรม', 'เพิ่มภาพถ่ายเพื่อเป็นหลักฐานการดำเนินงาน', Icons.photo_library_outlined),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          ...oldPhotoIds.map((id) => Stack(children: [ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.network(widget.drive.viewUrl(id), width: 78, height: 70, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 78, height: 70, child: Icon(Icons.broken_image)))), Positioned(right: 0, top: 0, child: InkWell(onTap: () => setState(() => oldPhotoIds.remove(id)), child: const CircleAvatar(radius: 10, backgroundColor: Colors.red, child: Icon(Icons.close, size: 13, color: Colors.white))))])),
-          ...newPhotos.map((f) => FutureBuilder<Uint8List>(future: f.readAsBytes(), builder: (_, snap) => snap.hasData ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(snap.data!, width: 78, height: 70, fit: BoxFit.cover)) : const SizedBox(width: 78, height: 70, child: Center(child: CircularProgressIndicator(strokeWidth: 2))))),
+          ...oldPhotoIds.map((id) => Stack(children: [ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.network(widget.drive.imageUrl(id, thumbnail: true), headers: widget.drive.imageHeaders, width: 78, height: 70, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 78, height: 70, child: Icon(Icons.broken_image)))), Positioned(right: 0, top: 0, child: InkWell(onTap: () => setState(() => oldPhotoIds.remove(id)), child: const CircleAvatar(radius: 10, backgroundColor: Colors.red, child: Icon(Icons.close, size: 13, color: Colors.white))))])),
+          ...newPhotos.asMap().entries.map((entry) => Stack(children: [FutureBuilder<Uint8List>(future: entry.value.readAsBytes(), builder: (_, snap) => snap.hasData ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(snap.data!, width: 78, height: 70, fit: BoxFit.cover)) : const SizedBox(width: 78, height: 70, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))), Positioned(right: 0, top: 0, child: InkWell(onTap: () => setState(() => newPhotos.removeAt(entry.key)), child: const CircleAvatar(radius: 10, backgroundColor: Colors.red, child: Icon(Icons.close, size: 13, color: Colors.white))))])),
           OutlinedButton.icon(onPressed: _pickPhotos, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('เพิ่มภาพ')),
         ]),
         _sectionTitle('ข้อมูลผู้รายงาน', 'ผู้รับผิดชอบการบันทึกรายงาน', Icons.person_outline_rounded),

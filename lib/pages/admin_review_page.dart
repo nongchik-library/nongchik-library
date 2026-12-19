@@ -22,6 +22,8 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
     'village_book_corners': 'มุมหนังสือหมู่บ้าน',
     'public_library_items': 'ห้องสมุดประชาชนอำเภอหนองจิก',
     'awareness_media_items': 'สารสร้างการรับรู้',
+    'activity_reports': 'รายงานผลกิจกรรม',
+    'community_career_projects': 'โครงการพัฒนาอาชีพชุมชน',
   };
 
   List<Map<String, dynamic>> items = [];
@@ -55,7 +57,28 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
             ...row,
             '_table': entry.key,
             '_type': entry.value,
+            '_legacy_null_status': false,
           });
+        }
+
+        // แสดงข้อมูลเดิมที่ยังไม่มีสถานะแยกจากคิว pending
+        // โดยอ่านเฉพาะ 2 ตารางที่มีข้อมูลเดิม status เป็น NULL
+        if (entry.key == 'activity_reports' ||
+            entry.key == 'community_career_projects') {
+          final legacyData = await client
+              .from(entry.key)
+              .select()
+              .isFilter('status', null)
+              .order('created_at', ascending: false);
+
+          for (final row in List<Map<String, dynamic>>.from(legacyData)) {
+            result.add({
+              ...row,
+              '_table': entry.key,
+              '_type': entry.value,
+              '_legacy_null_status': true,
+            });
+          }
         }
       } catch (e) {
         issues.add('${entry.value}: $e');
@@ -76,28 +99,34 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
       final table = row['_table'].toString();
       final isSpecialContent = table == 'public_library_items' ||
           table == 'awareness_media_items';
-      final payload = <String, dynamic>{
-        'status': approve ? 'approved' : (isSpecialContent ? 'pending' : 'rejected'),
-      };
-      if (isSpecialContent) {
-        // ตารางใหม่กำหนดสถานะได้เฉพาะ pending/approved และต้องเปิดเผยเมื่ออนุมัติ
-        payload['is_public'] = approve;
-      }
 
       if (!approve) {
+        if (isSpecialContent) return;
+
         final reason = await showDialog<String>(
           context: context,
           builder: (_) => const _ReasonDialog(),
         );
-
         if (reason == null) return;
-        payload['rejection_reason'] = reason;
-      }
+        if (reason.trim().isEmpty) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('กรุณาระบุสิ่งที่ต้องแก้ไข')),
+          );
+          return;
+        }
 
-      await client
-          .from(table)
-          .update(payload)
-          .eq('id', row['id']);
+        await client.rpc('admin_return_review_record', params: {
+          'p_table_name': table,
+          'p_record_id': row['id'].toString(),
+          'p_message': reason.trim(),
+        });
+      } else {
+        await client.rpc('admin_approve_review_record', params: {
+          'p_table_name': table,
+          'p_record_id': row['id'].toString(),
+        });
+      }
 
       if (!mounted) return;
 
@@ -237,9 +266,29 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
+                              if (row['_legacy_null_status'] == true) ...[
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF3E0),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'ข้อมูลเดิม • ยังไม่กำหนดสถานะ',
+                                    style: TextStyle(
+                                      color: Color(0xFF8D4B00),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 6),
                               Text(
-                                (row['title'] ?? row['name'])?.toString() ?? '-',
+                                (row['title'] ?? row['name'] ?? row['project_title'])?.toString() ?? '-',
                                 style: const TextStyle(
                                   fontSize: 19,
                                   fontWeight: FontWeight.bold,
@@ -312,7 +361,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('เหตุผลที่ไม่อนุมัติ'),
+      title: const Text('แจ้งรายการที่ต้องแก้ไข'),
       content: TextField(
         controller: controller,
         maxLines: 4,

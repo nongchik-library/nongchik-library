@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'data_form_page.dart';
 import 'data_list_page.dart';
+import '../widgets/review_feedback_panel.dart';
 
 class DataDetailPage extends StatefulWidget {
   final DataType type;
@@ -1090,6 +1091,7 @@ ${certificateHtml}
                   ]),
                 ),
                 const SizedBox(height: 22),
+                ReviewFeedbackPanel(tableName: widget.type.table, recordId: row['id'].toString()),
                 if (personPhotoUrl.isNotEmpty || (row['first_name']?.toString().trim().isNotEmpty ?? false) || (row['last_name']?.toString().trim().isNotEmpty ?? false)) ...[
                   _sectionTitle('ข้อมูลบุคคล', Icons.person_outline),
                   _personCard(),

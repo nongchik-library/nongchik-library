@@ -675,7 +675,9 @@ class _DataFormPageState extends State<DataFormPage> {
         'tables': tables.text.trim(),
         'chairs': chairs.text.trim(),
         'latitude': lat, 'longitude': lng, 'photo_paths': allPhotos,
-        'status': 'pending',
+        // Admin edits must not silently change the review state.
+        // Teacher edits/resubmissions always return to the pending queue.
+        'status': editing && admin ? widget.row!['status'] : 'pending',
       };
       if (editing) {
         await client.from(widget.type.table).update(payload).eq('id', widget.row!['id']);
@@ -1042,10 +1044,26 @@ class _DataFormPageState extends State<DataFormPage> {
                         label: const Text('อัปโหลดเกียรติบัตร / หลักฐานรางวัล'),
                       ),
                     ),
-                    ...certificatePaths.map((p) => ListTile(
+                    ...certificateDriveIds.asMap().entries.map((entry) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.cloud_done_outlined),
+                          title: Text('หลักฐานเดิมใน Google Drive ${entry.key + 1}'),
+                          subtitle: const Text('นำออกจากรายการปัจจุบัน โดยไม่ลบไฟล์ต้นฉบับ'),
+                          trailing: IconButton(
+                            tooltip: 'นำหลักฐานออกจากรายการ',
+                            onPressed: () => setState(() => certificateDriveIds.removeAt(entry.key)),
+                            icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                          ),
+                        )),
+                    ...certificatePaths.asMap().entries.map((entry) => ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.verified),
-                          title: Text(p.split('/').last, overflow: TextOverflow.ellipsis),
+                          title: Text(entry.value.split('/').last, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: 'นำหลักฐานออกจากรายการ',
+                            onPressed: () => setState(() => certificatePaths.removeAt(entry.key)),
+                            icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                          ),
                         )),
                     ...newCertificates.asMap().entries.map((entry) => ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1079,11 +1097,14 @@ class _DataFormPageState extends State<DataFormPage> {
                         ),
                       )
                     else if (personPhotoDriveId.isNotEmpty)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.check_circle_outline),
-                        title: const Text('มีรูปบุคคลที่บันทึกไว้แล้ว'),
-                      ),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('รูปบุคคลเดิม'),
+                        const SizedBox(height: 8),
+                        ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(
+                          drive.imageUrl(personPhotoDriveId, thumbnail: true), headers: drive.imageHeaders, width: 150, height: 150, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(width: 150, height: 150, color: Colors.black12, child: const Icon(Icons.broken_image_outlined, size: 34)),
+                        )),
+                      ]),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(foregroundColor: _accentText, side: BorderSide(color: _accent, width: 1.4), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13)),
                       onPressed: pickPersonImage,
@@ -1100,8 +1121,38 @@ class _DataFormPageState extends State<DataFormPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('เพิ่มรูปได้หลายรูป • ${photoPaths.length + newImages.length} รูป'),
+                    Text('รูปภาพเดิม ${photoDriveIds.length + photoPaths.length} รูป • เพิ่มใหม่ ${newImages.length} รูป'),
                     const SizedBox(height: 10),
+                    if (photoDriveIds.isNotEmpty) ...[
+                      const Text('ภาพเดิมที่บันทึกไว้ (ตรวจดูภาพก่อนเลือกนำออก)', style: TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 10, runSpacing: 10, children: photoDriveIds.asMap().entries.map((entry) => SizedBox(
+                        width: 142,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
+                            drive.imageUrl(entry.value, thumbnail: true), headers: drive.imageHeaders, width: 142, height: 112, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(width: 142, height: 112, color: Colors.black12, child: const Icon(Icons.broken_image_outlined, size: 30)),
+                          )),
+                          Text('ภาพเดิม ${entry.key + 1}', style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
+                          TextButton.icon(
+                            onPressed: () => setState(() => photoDriveIds.removeAt(entry.key)),
+                            icon: const Icon(Icons.remove_circle_outline, color: Colors.red, size: 17),
+                            label: const Text('นำออก', style: TextStyle(color: Colors.red)),
+                          ),
+                        ]),
+                      )).toList()),
+                      const Text('การนำภาพออกจะนำออกจากรายการปัจจุบันเท่านั้น ไม่ลบไฟล์ต้นฉบับใน Google Drive', style: TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                    ],
+                    ...photoPaths.asMap().entries.map((entry) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.image_outlined),
+                          title: Text(entry.value.split('/').last, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: 'นำรูปออกจากรายการ',
+                            onPressed: () => setState(() => photoPaths.removeAt(entry.key)),
+                            icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                          ),
+                        )),
                     ...newImages.asMap().entries.map((entry) => ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.image_outlined),

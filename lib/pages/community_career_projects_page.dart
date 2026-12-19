@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/review_feedback_panel.dart';
 import '../services/google_drive_service.dart';
 
 // Read the same public key passed to Flutter at build/run time.
@@ -137,6 +138,7 @@ class _CommunityCareerProjectsPageState extends State<CommunityCareerProjectsPag
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ReviewFeedbackPanel(tableName: 'community_career_projects', recordId: row['id'].toString()),
             Row(
               children: [
                 const CircleAvatar(
@@ -466,7 +468,7 @@ class _CareerFormState extends State<_CareerForm> {
         ]));
 
   Future<void> _pick()async{final p=await picker.pickMultiImage(imageQuality:82);if(p.isNotEmpty)setState(()=>photos.addAll(p));}
-  Future<void> _save()async{if(!form.currentState!.validate())return;setState(()=>saving=true);try{final user=widget.db.auth.currentUser;if(user==null)throw Exception('กรุณาเข้าสู่ระบบใหม่');final ids=[...oldPhotos];for(final p in photos){final Uint8List bytes=await p.readAsBytes();final result=await widget.drive.upload(bytes:bytes,fileName:p.name,mimeType:p.mimeType??'image/jpeg',folderName:'$district/โครงการพัฒนาอาชีพชุมชน',category:'other',subdistrict:district);final id=(result['id']??'').toString();if(id.isNotEmpty)ids.add(id);}final m=int.parse(male.text),f=int.parse(female.text);final payload=<String,dynamic>{'project_title':title.text.trim(),'course_name':course.text.trim(),'activity_duration':duration.text.trim(),'target_group':target.text.trim(),'male_count':m,'female_count':f,'participants_count':m+f,'knowledge_application':_knowledgePayload(),'subdistrict':district,'venue':venue.text.trim(),'details':details.text.trim(),'objectives':objectives.text.trim(),'outcomes':outcomes.text.trim(),'problems':problems.text.trim(),'suggestions':suggestions.text.trim(),'youtube_links':List.generate(youtubeTitles.length,(i)=>{'title':youtubeTitles[i].text.trim(),'url':youtubeUrls[i].text.trim()}).where((e)=>(e['title'] as String).isNotEmpty&&(e['url'] as String).isNotEmpty).toList(),'photo_drive_ids':ids};if(widget.existing==null){payload['created_by']=user.id;await widget.db.from('community_career_projects').insert(payload);}else{await widget.db.from('community_career_projects').update(payload).eq('id',widget.existing!['id']);}if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('บันทึกไม่สำเร็จ: $e'),backgroundColor:Colors.red));}finally{if(mounted)setState(()=>saving=false);}}
+  Future<void> _save()async{if(!form.currentState!.validate())return;setState(()=>saving=true);try{final user=widget.db.auth.currentUser;if(user==null)throw Exception('กรุณาเข้าสู่ระบบใหม่');final ids=[...oldPhotos];for(final p in photos){final Uint8List bytes=await p.readAsBytes();final result=await widget.drive.upload(bytes:bytes,fileName:p.name,mimeType:p.mimeType??'image/jpeg',folderName:'$district/โครงการพัฒนาอาชีพชุมชน',category:'other',subdistrict:district);final id=(result['id']??'').toString();if(id.isNotEmpty)ids.add(id);}final m=int.parse(male.text),f=int.parse(female.text);final payload=<String,dynamic>{'project_title':title.text.trim(),'course_name':course.text.trim(),'activity_duration':duration.text.trim(),'target_group':target.text.trim(),'male_count':m,'female_count':f,'participants_count':m+f,'knowledge_application':_knowledgePayload(),'subdistrict':district,'venue':venue.text.trim(),'details':details.text.trim(),'objectives':objectives.text.trim(),'outcomes':outcomes.text.trim(),'problems':problems.text.trim(),'suggestions':suggestions.text.trim(),'youtube_links':List.generate(youtubeTitles.length,(i)=>{'title':youtubeTitles[i].text.trim(),'url':youtubeUrls[i].text.trim()}).where((e)=>(e['title'] as String).isNotEmpty&&(e['url'] as String).isNotEmpty).toList(),'photo_drive_ids':ids,'status':widget.existing!=null && widget.isAdmin ? widget.existing!['status'] : 'pending'};if(widget.existing==null){payload['created_by']=user.id;await widget.db.from('community_career_projects').insert(payload);}else{await widget.db.from('community_career_projects').update(payload).eq('id',widget.existing!['id']);}if(mounted)Navigator.pop(context,true);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('บันทึกไม่สำเร็จ: $e'),backgroundColor:Colors.red));}finally{if(mounted)setState(()=>saving=false);}}
   @override void dispose(){male.removeListener(_refresh);female.removeListener(_refresh);for(final c in [title,course,duration,target,male,female,venue,details,objectives,outcomes,problems,suggestions,...youtubeTitles,...youtubeUrls,...knowledgeMale,...knowledgeFemale]){c.removeListener(_refresh);c.dispose();}super.dispose();}
   @override
   Widget build(BuildContext context) {
@@ -678,17 +680,25 @@ class _CareerFormState extends State<_CareerForm> {
                               'เพิ่มภาพกิจกรรม (${oldPhotos.length + photos.length} ภาพ)'),
                         ),
                         if (photos.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text('เลือกภาพใหม่ ${photos.length} ภาพ',
-                                style: const TextStyle(color: Color(0xFF526273))),
+                          Wrap(spacing: 8, runSpacing: 8, children: photos.asMap().entries.map((entry) => Stack(
+                            children: [
+                              FutureBuilder<Uint8List>(future: entry.value.readAsBytes(), builder: (_, snap) => snap.hasData ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(snap.data!, width: 78, height: 70, fit: BoxFit.cover)) : const SizedBox(width: 78, height: 70, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))),
+                              Positioned(right: 0, top: 0, child: InkWell(onTap: () => setState(() => photos.removeAt(entry.key)), child: const CircleAvatar(radius: 10, backgroundColor: Colors.red, child: Icon(Icons.close, size: 13, color: Colors.white)))),
+                            ],
+                          )).toList()),
+                        if (oldPhotos.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: Text('ภาพเดิมใน Google Drive (กดเครื่องหมาย × เพื่อนำออกจากรายการ โดยไฟล์ต้นฉบับจะไม่ถูกลบ)',
+                                style: TextStyle(color: Color(0xFF526273))),
                           ),
-                        if (oldPhotos.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text('มีภาพเดิม ${oldPhotos.length} ภาพใน Google Drive',
-                                style: const TextStyle(color: Color(0xFF526273))),
-                          ),
+                          Wrap(spacing: 8, runSpacing: 8, children: oldPhotos.map((id) => Stack(
+                            children: [
+                              ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.network(widget.drive.imageUrl(id, thumbnail: true), headers: widget.drive.imageHeaders, width: 78, height: 70, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 78, height: 70, child: Icon(Icons.broken_image)))),
+                              Positioned(right: 0, top: 0, child: InkWell(onTap: () => setState(() => oldPhotos.remove(id)), child: const CircleAvatar(radius: 10, backgroundColor: Colors.red, child: Icon(Icons.close, size: 13, color: Colors.white)))),
+                            ],
+                          )).toList()),
+                        ],
                         const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
